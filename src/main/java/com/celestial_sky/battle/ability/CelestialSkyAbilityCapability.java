@@ -1,0 +1,249 @@
+package com.celestial_sky.battle.ability;
+
+import com.celestial_sky.battle.registry.Attr;
+import com.celestial_sky.battle.registry.Realm;
+import com.celestial_sky.battle.registry.Skill;
+import com.celestial_sky.battle.registry.Skills;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 玩家技能能力数据：已学功法/斗技、4 个斗技槽、当前修炼功法、斗气与冷却。
+ * 内部统一用技能的 key（如 "sui_shi_zhang"）做标识，方便存 NBT 与网络同步。
+ */
+public class CelestialSkyAbilityCapability {
+
+    /** 4 个斗技快捷槽 */
+    public static final int SLOTS = 4;
+
+    /** 已学的技能 key */
+    public List<String> learned = new ArrayList<>();
+    /** 斗技槽：每个槽存一个技能 key，null 表示空 */
+    public String[] equipped = new String[SLOTS];
+    /** 当前修炼的被动功法 key（同时只能修一门） */
+    public String activePassive = null;
+    /** 修炼境界：大境界 + 小阶段（1~10） */
+    public Realm realm = Realm.DOU_ZHI_QI;
+    public int realmStage = 1;
+
+    public float chi = 100f;
+    public float maxChi = 100f;
+    /** 冷却结束的世界时间（tick），key -> tick */
+    public Map<String, Long> cooldownUntil = new HashMap<>();
+
+    // ===== 境界 =====
+
+    /** 当前境界全称，如 斗之气 三段 / 斗者 一星 */
+    public String realmName() {
+        return realm.stageName(realmStage);
+    }
+
+    /** 境界进度（小阶段 / 10） */
+    public float realmProgress() {
+        return realmStage / (float) Realm.STAGES;
+    }
+
+    /** 修炼提升一小阶段；满 10 段自动晋升下一大境界，返回是否晋升成功 */
+    public boolean advanceStage() {
+        if (realmStage < Realm.STAGES) {
+            realmStage++;
+            return true;
+        }
+        if (!realm.hasNext()) return false;
+        realm = realm.next();
+        realmStage = 1;
+        return true;
+    }
+
+    // ===== 学习 / 装配 =====
+
+    public boolean learn(Skill skill) {
+        if (skill == null) return false;
+        if (learned.contains(skill.key)) return false;
+        learned.add(skill.key);
+        if (skill.isPassive() && activePassive == null) activePassive = skill.key;
+        return true;
+    }
+
+    public boolean has(String key) { return key != null && learned.contains(key); }
+    public boolean has(Skill skill) { return skill != null && learned.contains(skill.key); }
+
+    /** 装配斗技到槽位；被动功法不能进斗技槽 */
+    public boolean equip(int slot, String key) {
+        if (slot < 0 || slot >= SLOTS) return false;
+        Skill s = Skills.get(key);
+        if (s == null) { equipped[slot] = null; return true; }
+        if (s.isPassive() || !has(s)) return false;
+        equipped[slot] = key;
+        return true;
+    }
+
+    public Skill equippedAt(int slot) {
+        if (slot < 0 || slot >= SLOTS) return null;
+        return Skills.get(equipped[slot]);
+    }
+
+    /** 修炼/切换功法（焚决与其它功法不可共存，切换即覆盖） */
+    public boolean setActivePassive(String key) {
+        Skill s = Skills.get(key);
+        if (s == null) { activePassive = null; return true; }
+        if (!s.isPassive() || !has(s)) return false;
+        activePassive = key;
+        return true;
+    }
+
+    public Skill activePassiveSkill() { return Skills.get(activePassive); }
+
+    /** 切换修炼功法：按已学功法顺序循环，返回切换后的功法 */
+    public Skill cyclePassive(int step) {
+        List<Skill> passives = new ArrayList<>();
+        for (String k : learned) {
+            Skill s = Skills.get(k);
+            if (s != null && s.isPassive()) passives.add(s);
+        }
+        if (passives.isEmpty()) return null;
+        int idx = 0;
+        for (int i = 0; i < passives.size(); i++) {
+            if (passives.get(i).key.equals(activePassive)) { idx = i; break; }
+        }
+        idx = Math.floorMod(idx + step, passives.size());
+        activePassive = passives.get(idx).key;
+        return passives.get(idx);
+    }
+
+    // ===== 数值计算（含被动功法加成） =====
+
+    public double cost(Skill skill) {
+        double c = skill.chiCost * skill.rank.costMultiplier();
+        Skill p = activePassiveSkill();
+        if (p != null) {
+            if ("rou_shui_jue".equals(p.key)) c *= 0.85;   // 柔水诀：斗气消耗降低
+            if ("wu_ding_jue".equals(p.key)) c *= 0.95;    // 无定诀：均衡，微降
+        }
+        return c;
+    }
+
+    public double cooldownSeconds(Skill skill) {
+        double cd = skill.cooldownSeconds;
+        Skill p = activePassiveSkill();
+        if (p != null && "yu_feng_jue".equals(p.key) && skill.attr == Attr.WIND) cd *= 0.9; // 御风诀
+        return cd;
+    }
+
+    public double damageMultiplier(Skill skill) {
+        double m = skill.power * skill.rank.powerMultiplier();
+        Skill p = activePassiveSkill();
+        if (p != null) {
+            switch (p.key) {
+                case "fen_jue":      // 焚决：火系小幅提升
+                    if (skill.attr == Attr.FIRE) m *= 1.15;
+                    break;
+                case "lian_huo_fen": // 炼火焚：火系提升更明显
+                    if (skill.attr == Attr.FIRE) m *= 1.25;
+                    break;
+                default:
+                    break;
+            }
+        }
+        return m;
+    }
+
+    /** 无定诀提升斗气上限 */
+    public void refreshMaxChi() {
+        float base = 100f;
+        Skill p = activePassiveSkill();
+        if (p != null && "wu_ding_jue".equals(p.key)) base = 120f;
+        maxChi = base;
+        if (chi > maxChi) chi = maxChi;
+    }
+
+    /** 每 tick 斗气回复量 */
+    public float chiRegenPerTick() {
+        float regen = 0.35f;
+        Skill p = activePassiveSkill();
+        if (p != null) {
+            switch (p.key) {
+                case "li_chen_jue": regen *= 1.20f; break; // 离尘诀
+                case "wu_ding_jue": regen *= 1.25f; break; // 无定诀
+                case "lian_huo_fen": regen *= 1.30f; break; // 炼火焚
+                case "fen_jue": regen *= 0.75f; break;     // 焚决：转化效率偏低
+                default: break;
+            }
+        }
+        return regen;
+    }
+
+    // ===== 使用判定 =====
+
+    public boolean canUse(Skill skill, long now) {
+        if (skill == null || skill.isPassive() || !has(skill)) return false;
+        Long until = cooldownUntil.get(skill.key);
+        if (until != null && now < until) return false;
+        return chi >= cost(skill);
+    }
+
+    public boolean use(Skill skill, long now) {
+        if (!canUse(skill, now)) return false;
+        chi -= (float) cost(skill);
+        cooldownUntil.put(skill.key, now + (long) (cooldownSeconds(skill) * 20.0));
+        return true;
+    }
+
+    public long remainingCooldownTicks(String key, long now) {
+        Long until = cooldownUntil.get(key);
+        if (until == null) return 0;
+        long left = until - now;
+        return Math.max(0, left);
+    }
+
+    public float chiPercent() { return Math.max(0f, Math.min(1f, chi / maxChi)); }
+
+    // ===== NBT 存读 =====
+
+    public CompoundTag save() {
+        CompoundTag tag = new CompoundTag();
+        ListTag list = new ListTag();
+        for (String k : learned) list.add(StringTag.valueOf(k));
+        tag.put("Learned", list);
+        ListTag eq = new ListTag();
+        for (int i = 0; i < SLOTS; i++) eq.add(StringTag.valueOf(equipped[i] == null ? "" : equipped[i]));
+        tag.put("Equipped", eq);
+        tag.putString("ActivePassive", activePassive == null ? "" : activePassive);
+        tag.putString("Realm", realm.name());
+        tag.putInt("RealmStage", realmStage);
+        tag.putFloat("Chi", chi);
+        CompoundTag cd = new CompoundTag();
+        for (Map.Entry<String, Long> e : cooldownUntil.entrySet()) cd.putLong(e.getKey(), e.getValue());
+        tag.put("Cooldowns", cd);
+        return tag;
+    }
+
+    public void load(CompoundTag tag) {
+        learned.clear();
+        ListTag list = tag.getList("Learned", 8); // 8 = StringTag
+        for (int i = 0; i < list.size(); i++) learned.add(list.getString(i));
+        ListTag eq = tag.getList("Equipped", 8);
+        for (int i = 0; i < SLOTS; i++) {
+            equipped[i] = i < eq.size() && !eq.getString(i).isEmpty() ? eq.getString(i) : null;
+        }
+        String ap = tag.getString("ActivePassive");
+        activePassive = ap.isEmpty() ? null : ap;
+        try {
+            realm = Realm.valueOf(tag.getString("Realm"));
+        } catch (Exception e) {
+            realm = Realm.DOU_ZHI_QI;
+        }
+        realmStage = Math.max(1, Math.min(Realm.STAGES, tag.getInt("RealmStage")));
+        chi = tag.getFloat("Chi");
+        cooldownUntil.clear();
+        CompoundTag cd = tag.getCompound("Cooldowns");
+        for (String k : cd.getAllKeys()) cooldownUntil.put(k, cd.getLong(k));
+        refreshMaxChi();
+    }
+}

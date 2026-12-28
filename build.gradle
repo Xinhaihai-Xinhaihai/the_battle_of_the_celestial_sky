@@ -1,0 +1,63 @@
+buildscript {
+    repositories {
+        maven { url = "https://maven.minecraftforge.net" }
+        mavenCentral()
+    }
+    dependencies {
+        classpath group: "net.minecraftforge.gradle", name: "ForgeGradle", version: "6.0.+", changing: true
+    }
+}
+
+apply plugin: "eclipse"
+apply plugin: "idea"
+apply plugin: "net.minecraftforge.gradle"
+
+version = "1.0.0"
+group = "com.celestial_sky.battle"
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+minecraft {
+    mappings channel: "official", version: "1.20.1"
+    runs {
+        client {
+            workingDirectory project.file("run")
+            property "forge.logging.console.level", "debug"
+            mods { the_battle_of_the_celestial_sky { source sourceSets.main } }
+        }
+        server {
+            workingDirectory project.file("run")
+            mods { the_battle_of_the_celestial_sky { source sourceSets.main } }
+        }
+    }
+}
+
+repositories {
+    mavenCentral()
+    maven { url = "https://maven.minecraftforge.net" }
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:1.20.1-47.2.0"
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = "UTF-8"
+    options.release = 17
+}
+
+jar {
+    manifest {
+        attributes([
+            "Specification-Title"     : "the_battle_of_the_celestial_sky",
+            "Specification-Vendor"    : "celestial_sky",
+            "Specification-Version"   : "1",
+            "Implementation-Title"    : project.name,
+            "Implementation-Version"  : project.jar.archiveVersion,
+            "Implementation-Vendor"   : "celestial_sky"
+        ])
+    }
+}

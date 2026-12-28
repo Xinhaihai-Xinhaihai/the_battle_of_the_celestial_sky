@@ -1,0 +1,179 @@
+package com.celestial_sky.battle.network;
+
+import com.celestial_sky.battle.ability.CelestialSkyAbilityCapability;
+import com.celestial_sky.battle.ability.ServerAbilityData;
+import com.celestial_sky.battle.ability.SkillEffect;
+import com.celestial_sky.battle.client.ClientAbilityData;
+import com.celestial_sky.battle.input.KeyMappings;
+import com.celestial_sky.battle.registry.Skill;
+import com.celestial_sky.battle.registry.Skills;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.network.NetworkDirection;
+import net.minecraftforge.network.NetworkEvent;
+import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.PacketDistributor;
+import net.minecraftforge.network.simple.SimpleChannel;
+
+import java.util.function.Supplier;
+
+/** 网络通道：客户端 → 服务端（放技能/切换/装配），服务端 → 客户端（同步技能状态） */
+public class Network {
+    public static final String CHANNEL = "the_battle_of_the_celestial_sky:main";
+
+    private static final String PROTOCOL = "1";
+    public static SimpleChannel channel;
+
+    public static void register() {
+        channel = NetworkRegistry.newSimpleChannel(
+                new ResourceLocation("the_battle_of_the_celestial_sky", "main"),
+                () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
+
+        int id = 0;
+        channel.registerMessage(id++, CastSkillPacket.class, CastSkillPacket::encode, CastSkillPacket::decode, CastSkillPacket::handle);
+        channel.registerMessage(id++, SwitchPacket.class, SwitchPacket::encode, SwitchPacket::decode, SwitchPacket::handle);
+        channel.registerMessage(id++, EquipPacket.class, EquipPacket::encode, EquipPacket::decode, EquipPacket::handle);
+        channel.registerMessage(id++, TogglePassivePacket.class, TogglePassivePacket::encode, TogglePassivePacket::decode, TogglePassivePacket::handle);
+        channel.registerMessage(id++, BreakthroughPacket.class, BreakthroughPacket::encode, BreakthroughPacket::decode, BreakthroughPacket::handle);
+        channel.registerMessage(id++, AbilityStatePacket.class, AbilityStatePacket::encode, AbilityStatePacket::decode, AbilityStatePacket::handle);
+    }
+
+    /** 把服务端能力数据整包同步给该玩家客户端 */
+    public static void syncTo(ServerPlayer player) {
+        if (channel == null) return;
+        channel.send(PacketDistributor.PLAYER.with(() -> player),
+                new AbilityStatePacket(ServerAbilityData.get(player)));
+    }
+
+    // ===== 客户端 → 服务端：释放斗技 =====
+    public static class CastSkillPacket {
+        public final int slot;
+
+        public CastSkillPacket(int slot) { this.slot = slot; }
+
+        public static void encode(CastSkillPacket msg, FriendlyByteBuf buf) { buf.writeVarInt(msg.slot); }
+        public static CastSkillPacket decode(FriendlyByteBuf buf) { return new CastSkillPacket(buf.readVarInt()); }
+
+        public static void handle(CastSkillPacket msg, Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> {
+                ServerPlayer player = ctx.get().getSender();
+                if (player == null) return;
+                long now = player.level().getGameTime();
+                if (ServerAbilityData.tryUse(player, msg.slot, now)) {
+                    // 简单的释放反馈：在玩家脚下打一次闪光粒子
+                    Skill s = ServerAbilityData.get(player).equippedAt(msg.slot);
+                    if (s != null) SkillEffect.play(player, s);
+                }
+                syncTo(player);
+            });
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    // ===== 客户端 → 服务端：循环切换斗技槽 =====
+    public static class SwitchPacket {
+        public final int step;
+
+        public SwitchPacket(int step) { this.step = step; }
+        public static void encode(SwitchPacket msg, FriendlyByteBuf buf) { buf.writeVarInt(msg.step); }
+        public static SwitchPacket decode(FriendlyByteBuf buf) { return new SwitchPacket(buf.readVarInt()); }
+
+        public static void handle(SwitchPacket msg, Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> {
+                ServerPlayer player = ctx.get().getSender();
+                if (player == null) return;
+                // 客户端本地直接改选中槽位，这里只做一次状态回执同步
+                syncTo(player);
+            });
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    // ===== 客户端 → 服务端：装配斗技到槽位 =====
+    public static class EquipPacket {
+        public final int slot;
+        public final String skillKey;
+
+        public EquipPacket(int slot, String skillKey) { this.slot = slot; this.skillKey = skillKey == null ? "" : skillKey; }
+        public static void encode(EquipPacket msg, FriendlyByteBuf buf) { buf.writeVarInt(msg.slot); buf.writeUtf(msg.skillKey); }
+        public static EquipPacket decode(FriendlyByteBuf buf) { return new EquipPacket(buf.readVarInt(), buf.readUtf()); }
+
+        public static void handle(EquipPacket msg, Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> {
+                ServerPlayer player = ctx.get().getSender();
+                if (player == null) return;
+                ServerAbilityData.get(player).equip(msg.slot, msg.skillKey.isEmpty() ? null : msg.skillKey);
+                ServerAbilityData.save(player);
+                syncTo(player);
+            });
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    // ===== 客户端 → 服务端：切换到某门被动功法（空串 = 清空） =====
+    public static class TogglePassivePacket {
+        public final String skillKey;
+
+        public TogglePassivePacket(String skillKey) { this.skillKey = skillKey == null ? "" : skillKey; }
+        public static void encode(TogglePassivePacket msg, FriendlyByteBuf buf) { buf.writeUtf(msg.skillKey); }
+        public static TogglePassivePacket decode(FriendlyByteBuf buf) { return new TogglePassivePacket(buf.readUtf()); }
+
+        public static void handle(TogglePassivePacket msg, Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> {
+                ServerPlayer player = ctx.get().getSender();
+                if (player == null) return;
+                CelestialSkyAbilityCapability cap = ServerAbilityData.get(player);
+                cap.setActivePassive(msg.skillKey.isEmpty() ? null : msg.skillKey);
+                cap.refreshMaxChi();
+                ServerAbilityData.save(player);
+                syncTo(player);
+            });
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    // ===== 客户端 → 服务端：突破修炼（满斗气消耗后晋升一小阶段） =====
+    public static class BreakthroughPacket {
+        public static void encode(BreakthroughPacket msg, FriendlyByteBuf buf) {}
+        public static BreakthroughPacket decode(FriendlyByteBuf buf) { return new BreakthroughPacket(); }
+
+        public static void handle(BreakthroughPacket msg, Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> {
+                ServerPlayer player = ctx.get().getSender();
+                if (player == null) return;
+                CelestialSkyAbilityCapability cap = ServerAbilityData.get(player);
+                if (cap.chi < cap.maxChi) {
+                    player.displayClientMessage(net.minecraft.network.chat.Component.literal("§c斗气不足，无法突破"), true);
+                    return;
+                }
+                if (cap.advanceStage()) {
+                    cap.chi = 0f;
+                    player.displayClientMessage(net.minecraft.network.chat.Component.literal("§b突破成功！当前境界：§e" + cap.realmName()), false);
+                } else {
+                    player.displayClientMessage(net.minecraft.network.chat.Component.literal("§6已达斗帝，无法再突破"), true);
+                }
+                ServerAbilityData.save(player);
+                syncTo(player);
+            });
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    // ===== 服务端 → 客户端：同步能力状态 =====
+    public static class AbilityStatePacket {
+        public final CompoundTagSnapshot snapshot;
+
+        public AbilityStatePacket(CelestialSkyAbilityCapability cap) { this.snapshot = CompoundTagSnapshot.of(cap); }
+
+        public static void encode(AbilityStatePacket msg, FriendlyByteBuf buf) { buf.writeNbt(msg.snapshot.tag); }
+        public static AbilityStatePacket decode(FriendlyByteBuf buf) { return new AbilityStatePacket(buf.readNbt()); }
+
+        private AbilityStatePacket(net.minecraft.nbt.CompoundTag tag) { this.snapshot = new CompoundTagSnapshot(tag); }
+
+        public static void handle(AbilityStatePacket msg, Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> ClientAbilityData.apply(msg.snapshot.tag));
+            ctx.get().setPacketHandled(true);
+        }
+    }
+}

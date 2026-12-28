@@ -1,0 +1,25 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+
+[[mods]]
+modId="the_battle_of_the_celestial_sky"
+version="${file.jarVersion}"
+displayName="The Battle of the Celestial Sky 斗破苍穹·天穹之战"
+description='''斗破苍穹 Forge 1.20.1 战斗 mod：八属性功法 + 天地玄黄四阶 + 斗气技能栏。
+按 R 释放斗技，V 切换斗技槽，G 打开功法总面板。'''
+authors="心海海, 憨憨老无情"
+
+[[dependencies.the_battle_of_the_celestial_sky]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.21)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.the_battle_of_the_celestial_sky]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="BOTH"
