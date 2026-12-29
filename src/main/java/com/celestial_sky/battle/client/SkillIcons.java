@@ -13,7 +13,7 @@ public class SkillIcons {
     private static final Map<String, ResourceLocation> ICON = new HashMap<>();
 
     private static void put(String key, String tex) {
-        ICON.put(key, new ResourceLocation(TheBattleOfTheCelestialSky.MOD_ID, "textures/items/" + tex + ".png"));
+        ICON.put(key, new ResourceLocation(TheBattleOfTheCelestialSky.MOD_ID, "textures/item/" + tex + ".png"));
     }
 
     static {

@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "the_battle_of_the_celestial_sky:items/skill_fire_palm"
+    "layer0": "the_battle_of_the_celestial_sky:item/skill_fire_palm"
   }
 }
