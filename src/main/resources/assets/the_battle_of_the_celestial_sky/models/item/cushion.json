@@ -1,3 +1,1 @@
-{
-  "parent": "the_battle_of_the_celestial_sky:block/cushion"
-}
+{"parent": "minecraft:item/generated", "textures": {"layer0": "the_battle_of_the_celestial_sky:item/cushion"}}
