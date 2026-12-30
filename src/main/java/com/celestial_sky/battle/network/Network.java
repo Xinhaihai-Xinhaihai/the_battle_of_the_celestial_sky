@@ -36,6 +36,7 @@ public class Network {
         channel.registerMessage(id++, EquipPacket.class, EquipPacket::encode, EquipPacket::decode, EquipPacket::handle);
         channel.registerMessage(id++, TogglePassivePacket.class, TogglePassivePacket::encode, TogglePassivePacket::decode, TogglePassivePacket::handle);
         channel.registerMessage(id++, BreakthroughPacket.class, BreakthroughPacket::encode, BreakthroughPacket::decode, BreakthroughPacket::handle);
+        channel.registerMessage(id++, ToggleMeditatePacket.class, ToggleMeditatePacket::encode, ToggleMeditatePacket::decode, ToggleMeditatePacket::handle);
         channel.registerMessage(id++, AbilityStatePacket.class, AbilityStatePacket::encode, AbilityStatePacket::decode, AbilityStatePacket::handle);
     }
 
@@ -60,9 +61,17 @@ public class Network {
                 ServerPlayer player = ctx.get().getSender();
                 if (player == null) return;
                 long now = player.level().getGameTime();
+                CelestialSkyAbilityCapability cap = ServerAbilityData.get(player);
+                Skill s = cap.equippedAt(msg.slot);
+                if (s != null) {
+                    String missing = cap.bodyRequirementMissing(s);
+                    if (missing != null) {
+                        player.displayClientMessage(net.minecraft.network.chat.Component.literal("§c" + missing), true);
+                        ctx.get().setPacketHandled(true);
+                        return;
+                    }
+                }
                 if (ServerAbilityData.tryUse(player, msg.slot, now)) {
-                    // 简单的释放反馈：在玩家脚下打一次闪光粒子
-                    Skill s = ServerAbilityData.get(player).equippedAt(msg.slot);
                     if (s != null) SkillEffect.play(player, s);
                 }
                 syncTo(player);
@@ -152,6 +161,30 @@ public class Network {
                     player.displayClientMessage(net.minecraft.network.chat.Component.literal("§b突破成功！当前境界：§e" + cap.realmName()), false);
                 } else {
                     player.displayClientMessage(net.minecraft.network.chat.Component.literal("§6已达斗帝，无法再突破"), true);
+                }
+                ServerAbilityData.save(player);
+                syncTo(player);
+            });
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    // ===== 客户端 → 服务端：切换入定（需先打坐） =====
+    public static class ToggleMeditatePacket {
+        public static void encode(ToggleMeditatePacket msg, FriendlyByteBuf buf) {}
+        public static ToggleMeditatePacket decode(FriendlyByteBuf buf) { return new ToggleMeditatePacket(); }
+
+        public static void handle(ToggleMeditatePacket msg, Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> {
+                ServerPlayer player = ctx.get().getSender();
+                if (player == null) return;
+                CelestialSkyAbilityCapability cap = ServerAbilityData.get(player);
+                if (!cap.sitting) {
+                    player.displayClientMessage(net.minecraft.network.chat.Component.literal("§c需先在蒲团上打坐才能入定"), true);
+                } else {
+                    cap.meditating = !cap.meditating;
+                    player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                            cap.meditating ? "§b入定：修炼速度 ×2，寿元消耗 ×5（再按一次退出）" : "§7已退出入定"), true);
                 }
                 ServerAbilityData.save(player);
                 syncTo(player);

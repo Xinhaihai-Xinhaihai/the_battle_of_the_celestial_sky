@@ -34,6 +34,7 @@ public class ClientEvents {
             while (KeyMappings.CAST.consumeClick()) {}
             while (KeyMappings.SWITCH.consumeClick()) {}
             while (KeyMappings.PANEL.consumeClick()) {}
+            while (KeyMappings.MEDITATE.consumeClick()) {}
             return;
         }
 
@@ -47,6 +48,11 @@ public class ClientEvents {
             ClientAbilityData.selectedSlot = (ClientAbilityData.selectedSlot + 1) % CelestialSkyAbilityCapability.SLOTS;
             announceSwitch();
             Network.channel.sendToServer(new Network.SwitchPacket(ClientAbilityData.selectedSlot));
+        }
+
+        // X：入定 / 退出入定
+        while (KeyMappings.MEDITATE.consumeClick()) {
+            Network.channel.sendToServer(new Network.ToggleMeditatePacket());
         }
 
         // G：打开总面板

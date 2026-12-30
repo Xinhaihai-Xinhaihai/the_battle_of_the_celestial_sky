@@ -35,6 +35,11 @@ public class AbilityHud {
     private static final ResourceLocation TEX =
             new ResourceLocation(TheBattleOfTheCelestialSky.MOD_ID, "textures/gui/hud.png");
 
+    /** 轮盘半径（槽心到中心） */
+    private static final int WHEEL_R = 52;
+    /** 每页槽数 */
+    public static final int PER_PAGE = 8;
+
     public static final IGuiOverlay OVERLAY = (gui, gg, partialTick, width, height) -> {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui) return;
@@ -43,82 +48,90 @@ public class AbilityHud {
         CelestialSkyAbilityCapability cap = ClientAbilityData.CAP;
         long now = mc.level == null ? 0 : mc.level.getGameTime();
 
-        int totalW = CelestialSkyAbilityCapability.SLOTS * SLOT + (CelestialSkyAbilityCapability.SLOTS - 1) * GAP;
+        int slots = CelestialSkyAbilityCapability.SLOTS;
+        int totalPages = Math.max(1, (slots + PER_PAGE - 1) / PER_PAGE);
+        int page = Math.min(totalPages, ClientAbilityData.selectedSlot / PER_PAGE + 1);
+        int pageStart = (page - 1) * PER_PAGE;
+        int count = Math.min(PER_PAGE, slots - pageStart);
+
+        // ===== 轮盘中心：屏幕中下 =====
         int cx = width / 2;
-        int y = height - 52;
-        int x0 = cx - totalW / 2;
+        int cy = height - 92;
 
-        // ===== 背景半透明底板 =====
-        fillRounded(gg, x0 - 8, y - 8, totalW + 16, SLOT + 16, 8, 0x66000000);
+        // 半透明圆底盘
+        for (int dy = -WHEEL_R - SLOT / 2 - 6; dy <= WHEEL_R + SLOT / 2 + 6; dy++) {
+            int w = (int) Math.sqrt(Math.max(0, (WHEEL_R + SLOT / 2 + 6) * (WHEEL_R + SLOT / 2 + 6) - dy * dy));
+            gg.fill(cx - w, cy + dy, cx + w, cy + dy + 1, 0x44000000);
+        }
 
-        // ===== 4 个斗技槽 =====
-        for (int i = 0; i < CelestialSkyAbilityCapability.SLOTS; i++) {
-            int x = x0 + i * (SLOT + GAP);
-            Skill s = cap.equippedAt(i);
+        // ===== 轮盘槽位：从正上方顺时针排 =====
+        for (int i = 0; i < count; i++) {
+            int abs = pageStart + i;
+            double ang = -Math.PI / 2 + (2 * Math.PI * i / count);
+            int x = cx + (int) Math.round(Math.cos(ang) * WHEEL_R) - SLOT / 2;
+            int y = cy + (int) Math.round(Math.sin(ang) * WHEEL_R) - SLOT / 2;
+            Skill s = cap.equippedAt(abs);
             int borderColor = s != null ? s.attr.color() : 0xFF888888;
-            boolean selected = i == ClientAbilityData.selectedSlot;
+            boolean selected = abs == ClientAbilityData.selectedSlot;
 
-            // 槽底
-            fillRounded(gg, x, y, SLOT, SLOT, CORNER, 0xAA101018);
-            // 边框（选中加亮）
-            if (selected) {
-                drawRoundedOutline(gg, x - 1, y - 1, SLOT + 2, SLOT + 2, CORNER + 1, borderColor);
-            }
+            fillRounded(gg, x, y, SLOT, SLOT, CORNER, 0xCC101018);
             drawRoundedOutline(gg, x, y, SLOT, SLOT, CORNER, selected ? 0xFFFFFFFF : withAlpha(borderColor, 0xFF));
+            if (selected) drawRoundedOutline(gg, x - 1, y - 1, SLOT + 2, SLOT + 2, CORNER + 1, 0xFFFFFFAA);
 
             if (s != null) {
-                // 技能图标
                 com.celestial_sky.battle.client.SkillIcons.draw(gg, s, x + 2, y + 2, SLOT - 4);
-                // 冷却遮罩
                 long left = cap.remainingCooldownTicks(s.key, now);
                 long total = (long) (cap.cooldownSeconds(s) * 20.0);
                 if (total > 0 && left > 0) {
                     float frac = left / (float) total;
                     int maskH = (int) (SLOT * frac);
                     fillRounded(gg, x, y + SLOT - maskH, SLOT, maskH, Math.min(CORNER, maskH / 2), 0x88000000);
-                    // 冷却剩余秒数
-                    float secs = left / 20f;
-                    gg.drawCenteredString(mc.font, String.format("%.1f", secs), x + SLOT / 2, y + SLOT / 2 - 4, 0xFFFFFF55);
+                    gg.drawCenteredString(mc.font, String.format("%.1f", left / 20f), x + SLOT / 2, y + SLOT / 2 - 4, 0xFFFFFF55);
                 }
-
-                // 斗气不足时整体变暗
-                if (cap.chi < cap.cost(s)) {
-                    gg.fill(x, y, x + SLOT, y + SLOT, 0x55000000);
-                }
+                if (cap.chi < cap.cost(s)) gg.fill(x, y, x + SLOT, y + SLOT, 0x55000000);
             } else {
-                gg.drawCenteredString(mc.font, String.valueOf(i + 1), x + SLOT / 2, y + (SLOT - 8) / 2, 0xFF666666);
+                gg.drawCenteredString(mc.font, String.valueOf(abs + 1), x + SLOT / 2, y + (SLOT - 8) / 2, 0xFF666666);
             }
+            // 槽位序号
+            gg.drawString(mc.font, String.valueOf(abs + 1), x + 2, y - 1, 0xCCCCCC, false);
         }
 
-        // ===== 选中槽上方小三角 =====
-        int sx = x0 + ClientAbilityData.selectedSlot * (SLOT + GAP) + SLOT / 2;
-        for (int d = 0; d < 4; d++) {
-            gg.fill(sx - d, y - 9 + d, sx + d + 1, y - 8 + d, 0xFFFFFF88);
-        }
+        // 中心：当前选中斗技名 + 页数
+        Skill sel = cap.equippedAt(ClientAbilityData.selectedSlot);
+        gg.drawCenteredString(mc.font, "§e第 " + page + "/" + totalPages + " 页", cx, cy - 10, 0xFFFFFF);
+        gg.drawCenteredString(mc.font, sel != null ? "§b" + sel.displayName : "§7空槽", cx, cy + 1, 0xFFFFFF);
 
-        // ===== 左侧斗气条 =====
+        // ===== 左侧：斗气条 + 页数页码 =====
         int barW = 8, barH = SLOT + 16;
-        int bx = x0 - 24, by = y - 8;
+        int bx = cx - WHEEL_R - SLOT - 30, by = cy - barH / 2;
         fillRounded(gg, bx, by, barW, barH, 4, 0x88000000);
         float frac = cap.chiPercent();
         int fillH = (int) ((barH - 4) * frac);
-        // 渐变：低血偏暗红，高满偏青蓝
         int col = lerpColor(0xFFB03050, 0xFF4AD8F0, frac);
         fillRounded(gg, bx + 2, by + 2 + (barH - 4 - fillH), barW - 4, fillH, 2, col);
-
-        // 斗气数字
         gg.drawCenteredString(mc.font, String.format("%.0f", cap.chi), bx + barW / 2, by + barH + 2, 0xFF9FE8FF);
 
-        // ===== 右侧当前修炼功法 =====
+        // 页码（左侧竖排：第几页 / 共几页）
+        int px = bx - 26;
+        gg.drawString(mc.font, "§7第", px, cy - 14, 0xFFFFFF, true);
+        gg.drawString(mc.font, "§f" + page, px + 2, cy - 4, 0xFFFFFF, true);
+        gg.drawString(mc.font, "§7页", px, cy + 7, 0xFFFFFF, true);
+        gg.drawString(mc.font, "§8/" + totalPages, px, cy + 17, 0x888888, true);
+
+        // ===== 右侧信息 =====
+        int rx = cx + WHEEL_R + SLOT / 2 + 10;
         Skill passive = cap.activePassiveSkill();
         String passiveText = passive != null
-                ? "§6功法§f: " + passive.displayName + " §7(" + passive.rank.title() + ")"
+                ? "§6功法§f: " + passive.displayName
                 : "§7未修炼功法";
-        gg.drawString(mc.font, passiveText, x0 + totalW + 14, y + 2, 0xFFFFFF, true);
-        // 下一槽位提示
-        gg.drawString(mc.font, "§7[R释放] [V切换] [G面板]", x0 + totalW + 14, y + 14, 0xFFAAAAAA, true);
-        // 境界显示
-        gg.drawString(mc.font, "§e境界 §f" + cap.realmName(), x0 + totalW + 14, y + 26, 0xFFFFFF, true);
+        gg.drawString(mc.font, passiveText, rx, cy - 26, 0xFFFFFF, true);
+        gg.drawString(mc.font, "§e境界 §f" + cap.realmName(), rx, cy - 14, 0xFFFFFF, true);
+        gg.drawString(mc.font, "§a寿元 §f" + String.format("%.1f", cap.lifespanYears) + " §7年", rx, cy - 2, 0xFFFFFF, true);
+        gg.drawString(mc.font, "§c体魄 §f" + (int) cap.bodyStrength + " 级", rx, cy + 10, 0xFFFFFF, true);
+        if (cap.yaoyuTicks > 0) gg.drawString(mc.font, "§b药浴 §f" + (cap.yaoyuTicks / 20) + "s", rx, cy + 22, 0xFFFFFF, true);
+        else if (cap.meditating) gg.drawString(mc.font, "§d入定中", rx, cy + 22, 0xFFFFFF, true);
+        else if (cap.sitting) gg.drawString(mc.font, "§d打坐中", rx, cy + 22, 0xFFFFFF, true);
+        gg.drawString(mc.font, "§7[R释放] [V切换] [X入定] [G面板]", cx - WHEEL_R - SLOT - 30, cy + barH / 2 + 12, 0xFFAAAAAA, true);
     };
 
     @SubscribeEvent

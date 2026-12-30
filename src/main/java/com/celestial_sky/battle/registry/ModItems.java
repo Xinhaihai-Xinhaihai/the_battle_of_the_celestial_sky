@@ -1,7 +1,9 @@
 package com.celestial_sky.battle.registry;
 
 import com.celestial_sky.battle.TheBattleOfTheCelestialSky;
+import com.celestial_sky.battle.items.CushionItem;
 import com.celestial_sky.battle.items.SkillScrollItem;
+import com.celestial_sky.battle.items.YaoyuItem;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -24,6 +26,10 @@ public class ModItems {
     /** 所有卷轴物品，顺序与 Skills.ALL 一致 */
     public static final List<RegistryObject<Item>> SCROLLS = new ArrayList<>();
 
+    /** 蒲团 / 药浴（2026-12-30 新增） */
+    public static final RegistryObject<Item> CUSHION = ITEMS.register("cushion", CushionItem::new);
+    public static final RegistryObject<Item> YAOYU = ITEMS.register("yaoyu", YaoyuItem::new);
+
     static {
         for (Skill s : Skills.ALL) {
             SCROLLS.add(ITEMS.register("scroll_" + s.key, () -> new SkillScrollItem(s.key)));
@@ -35,6 +41,8 @@ public class ModItems {
             .icon(() -> new ItemStack(SCROLLS.get(0).get()))
             .displayItems((params, output) -> {
                 for (RegistryObject<Item> ro : SCROLLS) output.accept(ro.get());
+                output.accept(CUSHION.get());
+                output.accept(YAOYU.get());
             })
             .build());
 }

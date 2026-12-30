@@ -42,6 +42,33 @@ public class ServerEvents {
         if (!(event.player instanceof ServerPlayer player)) return;
         if (player.level().isClientSide) return;
         var cap = ServerAbilityData.get(player);
+
+        // 打坐时离开原位则自动起身
+        if (cap.sitting && (Math.abs(player.getBlockX() - cap.sitX) > 1
+                || Math.abs(player.getBlockY() - cap.sitY) > 1
+                || Math.abs(player.getBlockZ() - cap.sitZ) > 1)) {
+            cap.sitting = false;
+            cap.meditating = false;
+        }
+
+        // 药浴倒计时
+        if (cap.yaoyuTicks > 0) cap.yaoyuTicks--;
+
+        // 寿元消耗：1 年 = 24000 tick；入定时 ×5
+        float lifeDrain = (cap.meditating ? 5f : 1f) / 24000f;
+        cap.lifespanYears = Math.max(0f, cap.lifespanYears - lifeDrain);
+        // 寿元耗尽：缓慢掉血并打断入定
+        if (cap.lifespanYears <= 0f) {
+            if (cap.meditating) cap.meditating = false;
+            if (++cap.lifespanDamageTimer >= 100) {
+                cap.lifespanDamageTimer = 0;
+                player.hurt(player.damageSources().starve(), 2.0f);
+                player.displayClientMessage(net.minecraft.network.chat.Component.literal("§c寿元耗尽，身体正在衰败…"), true);
+            }
+        } else {
+            cap.lifespanDamageTimer = 0;
+        }
+
         float regen = cap.chiRegenPerTick();
         if (regen > 0 && cap.chi < cap.maxChi) {
             cap.chi = Math.min(cap.maxChi, cap.chi + regen);

@@ -25,6 +25,11 @@ import java.util.List;
  */
 public class AbilityConfigScreen extends Screen {
 
+    private static final net.minecraft.resources.ResourceLocation BG =
+            new net.minecraft.resources.ResourceLocation("the_battle_of_the_celestial_sky", "textures/gui/panel_bg.png");
+    /** 页签：0 = 斗技（左列表 + 右斗技槽），1 = 功法 */
+    private int tab = 0;
+
     /** 当前选中的列表技能（-1 无） */
     private int selected = -1;
     /** 属性筛选：null = 全部 */
@@ -38,6 +43,8 @@ public class AbilityConfigScreen extends Screen {
     private static final int MARGIN = 10;
     private static final int ROW_H = 20;
     private int panelX, panelY, panelW, panelH;
+    private int page = 1;
+    private static final int SLOTS_PER_PAGE = 4;
     private int listX, listW;
     private int rightX, rightW;
     private int listTop, listBottom;
@@ -49,18 +56,26 @@ public class AbilityConfigScreen extends Screen {
 
     @Override
     protected void init() {
-        panelW = Math.min(360, this.width - 20);
-        panelH = Math.min(230, this.height - 40);
+        panelW = Math.min(340, this.width - 20);
+        panelH = Math.min(196, this.height - 20);
         panelX = (this.width - panelW) / 2;
-        panelY = (this.height - panelH) / 2 - 6;
+        panelY = (this.height - panelH) / 2;
 
         listX = panelX + 8;
         listW = (int) (panelW * 0.52);
         rightX = listX + listW + 8;
         rightW = panelX + panelW - rightX - 8;
-        listTop = panelY + 52;
-        listBottom = panelY + panelH - 26;
+        listTop = panelY + 64;
+        listBottom = panelY + panelH - 24;
         slotTop = listTop;
+
+        // 页签：斗技 / 功法
+        addRenderableWidget(Button.builder(Component.literal(tab == 0 ? "§l§e斗技" : "§7斗技"), b -> {
+                    tab = 0; refresh();
+                }).bounds(panelX + panelW - 116, panelY + 5, 52, 14).build());
+        addRenderableWidget(Button.builder(Component.literal(tab == 1 ? "§l§e功法" : "§7功法"), b -> {
+                    tab = 1; refresh();
+                }).bounds(panelX + panelW - 62, panelY + 5, 52, 14).build());
 
         // 属性筛选按钮一排
         int bx = listX;
@@ -72,23 +87,28 @@ public class AbilityConfigScreen extends Screen {
             addRenderableWidget(Button.builder(Component.literal(a.title()), b -> {
                         filterAttr = (filterAttr == fa) ? null : fa;
                         scroll = 0;
-                    }).bounds(bx, panelY + 34, bw - 2, 14).build());
+                    }).bounds(bx, panelY + 46, bw - 2, 12).build());
             bx += bw;
         }
         // 已学筛选
         addRenderableWidget(Button.builder(Component.literal(onlyLearned ? "§a已学" : "§7全部"), b -> {
                     onlyLearned = !onlyLearned;
                     refresh();
-                }).bounds(bx, panelY + 34, bw - 2, 14).build());
+                }).bounds(bx, panelY + 46, bw - 2, 12).build());
 
         // 突破按钮（境界）
         addRenderableWidget(Button.builder(Component.literal("§b突破"), b ->
                 Network.channel.sendToServer(new Network.BreakthroughPacket()))
-                .bounds(rightX, panelY + 33, 60, 14).build());
+                .bounds(rightX, panelY + 5, 44, 14).build());
+
+        // 入定按钮（需打坐）
+        addRenderableWidget(Button.builder(Component.literal(ClientAbilityData.CAP.meditating ? "§d退出入定" : "§d入定"), b ->
+                Network.channel.sendToServer(new Network.ToggleMeditatePacket()))
+                .bounds(rightX + 48, panelY + 5, 52, 14).build());
 
         // 关闭
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose())
-                .bounds(panelX + panelW / 2 - 50, panelY + panelH - 20, 100, 16).build());
+                .bounds(panelX + panelW / 2 - 50, panelY + panelH - 18, 100, 14).build());
     }
 
     private void refresh() {
@@ -99,6 +119,8 @@ public class AbilityConfigScreen extends Screen {
     private List<Skill> filtered() {
         List<Skill> out = new ArrayList<>();
         for (Skill s : Skills.ALL) {
+            if (tab == 0 && s.isPassive()) continue;
+            if (tab == 1 && !s.isPassive()) continue;
             if (filterAttr != null && s.attr != filterAttr) continue;
             if (onlyLearned && !ClientAbilityData.CAP.has(s)) continue;
             out.add(s);
@@ -111,26 +133,36 @@ public class AbilityConfigScreen extends Screen {
     public void render(GuiGraphics gg, int mouseX, int mouseY, float partialTick) {
         renderBackground(gg);
 
-        // ===== 面板底板 =====
-        gg.fill(panelX, panelY, panelX + panelW, panelY + panelH, 0xF0101018);
-        gg.renderOutline(panelX, panelY, panelW, panelH, 0xFF8A6A3A); // 金边
+        // ===== 面板底板：用图片做半透明底（中间留白处写信息，不挡视野） =====
+        gg.fill(panelX, panelY, panelX + panelW, panelY + panelH, 0xB8000C1A);
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        gg.setColor(0.85f, 0.85f, 0.95f, 0.55f);
+        gg.blit(BG, panelX, panelY, 0, 0, panelW, panelH, panelW, panelH);
+        gg.setColor(1f, 1f, 1f, 1f);
+        gg.renderOutline(panelX, panelY, panelW, panelH, 0xFF8A6A3A);
         gg.renderOutline(panelX + 1, panelY + 1, panelW - 2, panelH - 2, 0xFF3A2E1A);
 
         // 标题
-        gg.drawCenteredString(this.font, "§6§l斗破苍穹 · 修炼面板", panelX + panelW / 2, panelY + 6, 0xFFFFFF);
+        gg.drawString(this.font, "§6§l斗破苍穹 · 修炼面板", panelX + 8, panelY + 6, 0xFFFFFF, true);
 
-        // 斗气条（标题下）
+        // ===== 状态区：斗气条 / 境界 / 寿元 / 体魄 / 药浴 / 打坐 =====
         float chiFrac = ClientAbilityData.CAP.chiPercent();
-        int chiBarX = listX, chiBarY = panelY + 18, chiBarW = panelW - 16, chiBarH = 6;
+        int chiBarX = listX, chiBarY = panelY + 20, chiBarW = panelW - 16, chiBarH = 6;
         gg.fill(chiBarX, chiBarY, chiBarX + chiBarW, chiBarY + chiBarH, 0xFF202028);
-        int fillW = (int) (chiBarW * chiFrac);
-        gg.fill(chiBarX, chiBarY, chiBarX + fillW, chiBarY + chiBarH, 0xFF4AD8F0);
+        gg.fill(chiBarX, chiBarY, chiBarX + (int) (chiBarW * chiFrac), chiBarY + chiBarH, 0xFF4AD8F0);
         gg.drawString(this.font, String.format("§b斗气 %.0f/%.0f", ClientAbilityData.CAP.chi, ClientAbilityData.CAP.maxChi),
-                chiBarX, chiBarY + chiBarH + 1, 0xFFFFFF, true);
-        // 当前境界
-        gg.drawString(this.font, "§e境界：§f" + ClientAbilityData.CAP.realmName()
-                        + " §7(" + ClientAbilityData.CAP.realmStage + "/10)",
-                chiBarX + chiBarW - 110, chiBarY + chiBarH + 1, 0xFFFFFF, true);
+                chiBarX, chiBarY + 8, 0xFFFFFF, true);
+        gg.drawString(this.font, "§e境界 §f" + ClientAbilityData.CAP.realmName() + " §7(" + ClientAbilityData.CAP.realmStage + "/10)",
+                chiBarX + 90, chiBarY + 8, 0xFFFFFF, true);
+        gg.drawString(this.font, "§a寿元 §f" + String.format("%.1f", ClientAbilityData.CAP.lifespanYears)
+                        + "§7/" + String.format("%.0f", ClientAbilityData.CAP.maxLifespanYears()) + "年",
+                chiBarX + 200, chiBarY + 8, 0xFFFFFF, true);
+        gg.drawString(this.font, "§c体魄 §f" + (int) ClientAbilityData.CAP.bodyStrength + "级"
+                        + " §7(" + ClientAbilityData.CAP.bodyExp + "/" + (int) (ClientAbilityData.CAP.bodyStrength * 5) + ")",
+                chiBarX + 290, chiBarY + 8, 0xFFFFFF, true);
+        String stateTxt = ClientAbilityData.CAP.meditating ? "§d入定中 ×2" : ClientAbilityData.CAP.sitting ? "§d打坐中 ×3" : "§7未打坐";
+        gg.drawString(this.font, stateTxt + (ClientAbilityData.CAP.yaoyuTicks > 0 ? " §b药浴 " + (ClientAbilityData.CAP.yaoyuTicks / 20) + "s" : ""),
+                chiBarX, chiBarY + 20, 0xFFFFFF, true);
 
         // ===== 左栏：技能列表 =====
         List<Skill> shown = filtered();
@@ -150,114 +182,92 @@ public class AbilityConfigScreen extends Screen {
             int bg = isSel ? 0xFF2A4A2A : learned ? 0xFF1E2432 : 0xFF14141C;
             gg.fill(listX, ry, listX + listW, ry + ROW_H - 2, bg);
 
-            // 属性色块
             gg.fill(listX + 2, ry + 3, listX + 6, ry + ROW_H - 6, s.attr.color());
-            // 技能图标
             if (learned) com.celestial_sky.battle.client.SkillIcons.draw(gg, s, listX + 7, ry + 1, ROW_H - 4);
-            String name = (learned ? "§f" : "§8") + s.displayName;
-            gg.drawString(this.font, name, listX + 7 + ROW_H, ry + 2, 0xFFFFFF, false);
+            gg.drawString(this.font, (learned ? "§f" : "§8") + s.displayName, listX + 7 + ROW_H, ry + 2, 0xFFFFFF, false);
             String sub = "§7" + s.attr.title() + "·" + s.rank.title() + (s.isPassive() ? "" : "  §8" + (int) s.cooldownSeconds + "s");
             gg.drawString(this.font, sub, listX + 7 + ROW_H, ry + 11, 0xFF999999, false);
         }
         gg.disableScissor();
 
-        // 滚动条
         if (maxScroll > 0) {
             int barH = Math.max(16, (int) (visibleH * (visibleH / (float) totalH)));
             int barY = listTop + (int) ((visibleH - barH) * (scroll / (float) maxScroll));
             gg.fill(listX + listW + 1, barY, listX + listW + 4, barY + barH, 0xFF888888);
         }
 
-        // ===== 右栏：斗技槽 =====
         Skill selSkill = (selected >= 0 && selected < shown.size()) ? shown.get(selected) : null;
-        String slotHint = selSkill != null && !selSkill.isPassive() && ClientAbilityData.CAP.has(selSkill)
-                ? "§a点击槽位装配 ←" : "§7点槽位选槽，再点左侧技能";
-        gg.drawString(this.font, "§l斗技槽", rightX, slotTop - 10, 0xFFFFFF, true);
 
-        for (int i = 0; i < CelestialSkyAbilityCapability.SLOTS; i++) {
-            int sy = slotTop + i * 24;
-            Skill eq = ClientAbilityData.CAP.equippedAt(i);
-            gg.fill(rightX, sy, rightX + rightW - 4, sy + 21, 0xFF101018);
-            gg.renderOutline(rightX, sy, rightW - 4, 21, eq != null ? eq.attr.color() : 0xFF555566);
-            String label = eq == null ? (i + 1) + "：空" : (i + 1) + "：" + eq.displayName;
-            gg.drawString(this.font, label, rightX + 6, sy + 6, eq == null ? 0xFF777777 : eq.attr.color(), false);
-        }
-
-        // ===== 右栏：当前功法卡 =====
-        int cardY = slotTop + CelestialSkyAbilityCapability.SLOTS * 24 + 8;
-        Skill cur = ClientAbilityData.CAP.activePassiveSkill();
-        gg.drawString(this.font, "§l当前功法", rightX, cardY - 10, 0xFFFFFF, true);
-        gg.fill(rightX, cardY, rightX + rightW - 4, cardY + 34, 0xFF101018);
-        gg.renderOutline(rightX, cardY, rightW - 4, 34, cur != null ? cur.attr.color() : 0xFF555566);
-        if (cur != null) {
-            gg.drawString(this.font, cur.displayName, rightX + 6, cardY + 5, cur.attr.color(), false);
-            gg.drawString(this.font, "§7" + cur.rank.title(), rightX + 6, cardY + 16, 0xFFAAAAAA, false);
-            if (selSkill != null && selSkill.isPassive() && ClientAbilityData.CAP.has(selSkill) && !selSkill.key.equals(cur.key)) {
-                gg.drawString(this.font, "§a点击此处切换修炼", rightX + 6, cardY + 25, 0xFF88FF88, false);
+        if (tab == 0) {
+            // ===== 右栏：斗技槽（2 列 × 4 行，共 8 槽） =====
+            gg.drawString(this.font, "§l斗技槽", rightX, slotTop - 10, 0xFFFFFF, true);
+            for (int i = 0; i < CelestialSkyAbilityCapability.SLOTS; i++) {
+                int col = i / 4, row = i % 4;
+                int sx = rightX + col * (rightW / 2);
+                int sy = slotTop + row * 22;
+                int sw = rightW / 2 - 3;
+                Skill eq = ClientAbilityData.CAP.equippedAt(i);
+                gg.fill(sx, sy, sx + sw, sy + 20, 0xFF101018);
+                gg.renderOutline(sx, sy, sw, 20, eq != null ? eq.attr.color() : 0xFF555566);
+                String label = (i + 1) + " " + (eq == null ? "空" : eq.displayName);
+                gg.drawString(this.font, label, sx + 4, sy + 6, eq == null ? 0xFF777777 : eq.attr.color(), false);
             }
         } else {
-            gg.drawString(this.font, "§7未修炼", rightX + 6, cardY + 13, 0xFF888888, false);
+            // ===== 右栏：当前功法卡 =====
+            Skill cur = ClientAbilityData.CAP.activePassiveSkill();
+            gg.drawString(this.font, "§l当前功法", rightX, slotTop - 10, 0xFFFFFF, true);
+            gg.fill(rightX, slotTop, rightX + rightW - 4, 34, 0xFF101018);
+            gg.renderOutline(rightX, slotTop, rightW - 4, 34, cur != null ? cur.attr.color() : 0xFF555566);
+            if (cur != null) {
+                gg.drawString(this.font, cur.displayName, rightX + 6, slotTop + 5, cur.attr.color(), false);
+                gg.drawString(this.font, "§7" + cur.rank.title(), rightX + 6, slotTop + 16, 0xFFAAAAAA, false);
+                if (selSkill != null && selSkill.isPassive() && ClientAbilityData.CAP.has(selSkill) && !selSkill.key.equals(cur.key)) {
+                    gg.drawString(this.font, "§a点击此处切换修炼", rightX + 6, slotTop + 25, 0xFF88FF88, false);
+                }
+            } else {
+                gg.drawString(this.font, "§7未修炼", rightX + 6, slotTop + 13, 0xFF888888, false);
+            }
+            // 功法说明
+            int dy = slotTop + 44;
+            if (selSkill != null) {
+                gg.drawString(this.font, "§6" + selSkill.displayName, rightX, dy, 0xFFFFFF, false);
+                gg.drawString(this.font, "§7" + selSkill.description, rightX, dy + 12, 0xFFAAAAAA, false);
+            }
         }
 
         // 底部提示
         String hint;
-        if (selSkill == null) hint = "§7左侧点选技能查看详情；滚轮滚动";
-        else if (selSkill.isPassive()) hint = ClientAbilityData.CAP.has(selSkill) ? "§7功法：点击右侧「当前功法」卡切换修炼" : "§8未学会（用卷轴学）";
-        else hint = ClientAbilityData.CAP.has(selSkill) ? "§7斗技：点击右侧槽位装配" : "§8未学会（用卷轴学）";
-        gg.drawCenteredString(this.font, hint, panelX + panelW / 2, panelY + panelH - 26, 0xFFFFFF);
-
-        // 悬浮详情
-        int hoverIdx = indexAt(mouseX, mouseY, shown);
-        if (hoverIdx >= 0) {
-            Skill s = shown.get(hoverIdx);
-            List<Component> tip = new ArrayList<>();
-            tip.add(Component.literal(s.displayName).withStyle(net.minecraft.ChatFormatting.BOLD));
-            tip.add(Component.literal(s.attr.title() + " · " + s.rank.title() + " · " + (s.isPassive() ? "功法" : "斗技")));
-            if (!s.isPassive()) tip.add(Component.literal(String.format("冷却 %.1fs · 斗气 %.0f", s.cooldownSeconds, (double) s.chiCost)));
-            for (String line : wrap(s.description, 22)) tip.add(Component.literal("§7" + line));
-            gg.renderComponentTooltip(this.font, tip, mouseX, mouseY);
-        }
+        if (selSkill == null) hint = tab == 0 ? "§7左侧点选斗技 → 点右侧槽位装配" : "§7左侧点选功法 → 点右侧卡片切换修炼";
+        else if (selSkill.isPassive()) hint = ClientAbilityData.CAP.has(selSkill) ? "§7点击右侧「当前功法」卡切换修炼" : "§8未学会（用卷轴学）";
+        else hint = "§7点右侧斗技槽装配";
+        gg.drawString(this.font, hint, listX, panelY + panelH - 14, 0xFFAAAAAA, false);
 
         super.render(gg, mouseX, mouseY, partialTick);
     }
 
-    private int indexAt(double mx, double my, List<Skill> shown) {
-        if (mx < listX || mx > listX + listW || my < listTop || my > listBottom) return -1;
-        int idx = (int) ((my - listTop + scroll) / ROW_H);
-        return (idx >= 0 && idx < shown.size()) ? idx : -1;
-    }
-
-    private List<String> wrap(String s, int chars) {
-        List<String> out = new ArrayList<>();
-        for (int i = 0; i < s.length(); i += chars) out.add(s.substring(i, Math.min(s.length(), i + chars)));
-        return out;
-    }
-
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        List<Skill> shown = filtered();
-
-        // 左栏点击选中
-        int idx = indexAt(mx, my, shown);
-        if (idx >= 0) {
-            selected = (selected == idx) ? -1 : idx;
-            return true;
-        }
-
-        // 右栏槽位点击：把当前选中的斗技装进去
-        if (mx >= rightX && mx <= rightX + rightW - 4) {
-            int rel = (int) (my - slotTop);
-            if (rel >= 0 && rel < CelestialSkyAbilityCapability.SLOTS * 24) {
-                int slot = rel / 24;
+        if (button == 0) {
+            List<Skill> shown = filtered();
+            // 左栏点选
+            if (mx >= listX && mx <= listX + listW && my >= listTop && my <= listBottom) {
+                int idx = (int) ((my - listTop + scroll) / ROW_H);
+                if (idx >= 0 && idx < shown.size()) {
+                    selected = idx;
+                    return true;
+                }
+            }
+            if (tab == 0 && mx >= rightX && mx < rightX + rightW && my >= slotTop && my < slotTop + 4 * 22) {
+                int col = (mx - rightX) >= rightW / 2 ? 1 : 0;
+                int row = (int) ((my - slotTop) / 22);
+                int slot = col * 4 + row;
                 Skill sel = (selected >= 0 && selected < shown.size()) ? shown.get(selected) : null;
-                if (sel != null && !sel.isPassive() && ClientAbilityData.CAP.has(sel)) {
+                if (slot < CelestialSkyAbilityCapability.SLOTS && sel != null && !sel.isPassive() && ClientAbilityData.CAP.has(sel)) {
                     Network.channel.sendToServer(new Network.EquipPacket(slot, sel.key));
                     return true;
                 }
             }
-            // 功法卡点击：切换修炼
-            int cardY = slotTop + CelestialSkyAbilityCapability.SLOTS * 24 + 8;
-            if (my >= cardY && my <= cardY + 34) {
+            if (tab == 1 && mx >= rightX && mx <= rightX + rightW && my >= slotTop && my <= slotTop + 34) {
                 Skill sel = (selected >= 0 && selected < shown.size()) ? shown.get(selected) : null;
                 if (sel != null && sel.isPassive() && ClientAbilityData.CAP.has(sel)) {
                     Network.channel.sendToServer(new Network.TogglePassivePacket(sel.key));

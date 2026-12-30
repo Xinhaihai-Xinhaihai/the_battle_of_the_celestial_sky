@@ -19,8 +19,8 @@ import java.util.Map;
  */
 public class CelestialSkyAbilityCapability {
 
-    /** 4 个斗技快捷槽 */
-    public static final int SLOTS = 4;
+    /** 8 个斗技快捷槽（HUD 轮盘 8 槽） */
+    public static final int SLOTS = 8;
 
     /** 已学的技能 key */
     public List<String> learned = new ArrayList<>();
@@ -34,6 +34,59 @@ public class CelestialSkyAbilityCapability {
 
     public float chi = 100f;
     public float maxChi = 100f;
+
+    // ===== 体修 / 寿元 / 打坐（2026-12-30 新增） =====
+    /** 是否正坐在蒲团上 */
+    public boolean sitting = false;
+    /** 是否已入定（需先坐在蒲团上） */
+    public boolean meditating = false;
+    public int sitX, sitY, sitZ;
+    /** 身体素质 1~10，八极崩需 3 级 */
+    public float bodyStrength = 1f;
+    /** 身体素质修炼进度（满 bodyStrength*5 升 1 级） */
+    public int bodyExp = 0;
+    /** 寿元（年），自然缓慢消耗，入定消耗 5 倍 */
+    public float lifespanYears = 100f;
+    /** 药浴剩余 tick（期间修炼速度 ×10） */
+    public int yaoyuTicks = 0;
+    /** 寿元耗尽后的伤害计时 */
+    public int lifespanDamageTimer = 0;
+
+    /** 寿元上限：100 年 + 大境界 ×50 + 身体素质 ×10 */
+    public float maxLifespanYears() {
+        return 100f + realm.tier * 50f + bodyStrength * 10f;
+    }
+
+    /** 当前修炼速度倍率：打坐 ×3、入定 ×2、药浴 ×10 */
+    public float cultivationMultiplier() {
+        float m = 1f;
+        if (sitting) m *= 3f;
+        if (meditating) m *= 2f;
+        if (yaoyuTicks > 0) m *= 10f;
+        return m;
+    }
+
+    /** 八极崩等体术类斗技的身体素质要求，不满足返回提示文本，满足返回 null */
+    public String bodyRequirementMissing(Skill skill) {
+        if (skill != null && "eight_extremes_crash".equals(skill.key) && bodyStrength < 3f) {
+            return "八极崩需要身体素质达到 3 级（当前 " + (int) bodyStrength + " 级）";
+        }
+        return null;
+    }
+
+    /** 药浴提升身体素质：进度满则 +1 级（上限 10） */
+    public boolean addBodyExp(int amount) {
+        if (bodyStrength >= 10f) return false;
+        bodyExp += amount;
+        boolean up = false;
+        while (bodyStrength < 10f && bodyExp >= bodyStrength * 5f) {
+            bodyExp -= (int) (bodyStrength * 5f);
+            bodyStrength += 1f;
+            up = true;
+        }
+        if (bodyStrength >= 10f) bodyExp = 0;
+        return up;
+    }
     /** 冷却结束的世界时间（tick），key -> tick */
     public Map<String, Long> cooldownUntil = new HashMap<>();
 
@@ -167,6 +220,7 @@ public class CelestialSkyAbilityCapability {
     public float chiRegenPerTick() {
         float regen = 0.35f;
         Skill p = activePassiveSkill();
+        regen *= cultivationMultiplier();
         if (p != null) {
             switch (p.key) {
                 case "li_chen_jue": regen *= 1.20f; break; // 离尘诀
@@ -218,6 +272,15 @@ public class CelestialSkyAbilityCapability {
         tag.putString("Realm", realm.name());
         tag.putInt("RealmStage", realmStage);
         tag.putFloat("Chi", chi);
+        tag.putBoolean("Sitting", sitting);
+        tag.putBoolean("Meditating", meditating);
+        tag.putInt("SitX", sitX);
+        tag.putInt("SitY", sitY);
+        tag.putInt("SitZ", sitZ);
+        tag.putFloat("BodyStrength", bodyStrength);
+        tag.putInt("BodyExp", bodyExp);
+        tag.putFloat("LifespanYears", lifespanYears);
+        tag.putInt("YaoyuTicks", yaoyuTicks);
         CompoundTag cd = new CompoundTag();
         for (Map.Entry<String, Long> e : cooldownUntil.entrySet()) cd.putLong(e.getKey(), e.getValue());
         tag.put("Cooldowns", cd);
@@ -241,6 +304,15 @@ public class CelestialSkyAbilityCapability {
         }
         realmStage = Math.max(1, Math.min(Realm.STAGES, tag.getInt("RealmStage")));
         chi = tag.getFloat("Chi");
+        sitting = tag.getBoolean("Sitting");
+        meditating = tag.getBoolean("Meditating");
+        sitX = tag.getInt("SitX");
+        sitY = tag.getInt("SitY");
+        sitZ = tag.getInt("SitZ");
+        bodyStrength = tag.contains("BodyStrength") ? tag.getFloat("BodyStrength") : 1f;
+        bodyExp = tag.getInt("BodyExp");
+        lifespanYears = tag.contains("LifespanYears") ? tag.getFloat("LifespanYears") : 100f;
+        yaoyuTicks = tag.getInt("YaoyuTicks");
         cooldownUntil.clear();
         CompoundTag cd = tag.getCompound("Cooldowns");
         for (String k : cd.getAllKeys()) cooldownUntil.put(k, cd.getLong(k));

@@ -19,6 +19,9 @@ public class KeyMappings {
             "key.the_battle_of_the_celestial_sky.switch", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, CATEGORY);
     public static final KeyMapping PANEL = new KeyMapping(
             "key.the_battle_of_the_celestial_sky.panel", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, CATEGORY);
+    /** X：入定 / 退出入定 */
+    public static final KeyMapping MEDITATE = new KeyMapping(
+            "key.the_battle_of_the_celestial_sky.meditate", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, CATEGORY);
 
-    public static final KeyMapping[] ALL = { CAST, SWITCH, PANEL };
+    public static final KeyMapping[] ALL = { CAST, SWITCH, PANEL, MEDITATE };
 }
