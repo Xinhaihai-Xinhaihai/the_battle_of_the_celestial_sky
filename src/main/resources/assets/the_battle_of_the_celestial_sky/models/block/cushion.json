@@ -1,7 +1,6 @@
 {
-  "texture_size": [64, 64],
   "textures": {
-    "top": "the_battle_of_the_celestial_sky:block/cushion_texture",
+    "top": "the_battle_of_the_celestial_sky:block/cushion_top",
     "side": "the_battle_of_the_celestial_sky:block/cushion_side",
     "particle": "the_battle_of_the_celestial_sky:block/cushion_side"
   },
@@ -10,12 +9,12 @@
       "from": [1, 0, 1],
       "to": [15, 6, 15],
       "faces": {
-        "north": {"texture": "#side", "uv": [0, 8, 16, 16]},
-        "south": {"texture": "#side", "uv": [0, 8, 16, 16]},
-        "west": {"texture": "#side", "uv": [0, 8, 16, 16]},
-        "east": {"texture": "#side", "uv": [0, 8, 16, 16]},
+        "north": {"texture": "#side", "uv": [0, 0, 16, 16]},
+        "south": {"texture": "#side", "uv": [0, 0, 16, 16]},
+        "west": {"texture": "#side", "uv": [0, 0, 16, 16]},
+        "east": {"texture": "#side", "uv": [0, 0, 16, 16]},
         "up": {"texture": "#top", "uv": [0, 0, 16, 16]},
-        "down": {"texture": "#side", "uv": [0, 8, 16, 16]}
+        "down": {"texture": "#side", "uv": [0, 0, 16, 16]}
       }
     }
   ]

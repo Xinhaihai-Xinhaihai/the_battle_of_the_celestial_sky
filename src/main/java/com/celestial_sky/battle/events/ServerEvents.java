@@ -43,12 +43,20 @@ public class ServerEvents {
         if (player.level().isClientSide) return;
         var cap = ServerAbilityData.get(player);
 
-        // 打坐时离开原位则自动起身
-        if (cap.sitting && (Math.abs(player.getBlockX() - cap.sitX) > 1
-                || Math.abs(player.getBlockY() - cap.sitY) > 1
-                || Math.abs(player.getBlockZ() - cap.sitZ) > 1)) {
-            cap.sitting = false;
-            cap.meditating = false;
+        // 打坐时每 tick 把人锁回蒲团中心（防止被推走/掉落导致坐不实）
+        if (cap.sitting) {
+            if (Math.abs(player.getBlockX() - cap.sitX) > 1
+                    || Math.abs(player.getBlockY() - cap.sitY) > 1
+                    || Math.abs(player.getBlockZ() - cap.sitZ) > 1) {
+                // 离开原位自动起身
+                cap.sitting = false;
+                cap.meditating = false;
+            } else {
+                // 锁位：钉在蒲团中心顶面，速度清零、取消摔落
+                player.setPos(cap.sitX + 0.5, cap.sitY + 0.35, cap.sitZ + 0.5);
+                player.setDeltaMovement(0, 0, 0);
+                player.fallDistance = 0f;
+            }
         }
 
         // 药浴倒计时
