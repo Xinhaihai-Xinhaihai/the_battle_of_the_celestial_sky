@@ -60,6 +60,7 @@ public class Skills {
                 "金刚斩", "一剑凌虚的金刚裁肢。"));
         // 原著向 100 个扩展斗技
         ExtraSkills.registerAll(ALL);
+        ExtraSkills2.registerAll(ALL);
     }
 
     /** 按 key / 显示名 / UUID 查技能 */
