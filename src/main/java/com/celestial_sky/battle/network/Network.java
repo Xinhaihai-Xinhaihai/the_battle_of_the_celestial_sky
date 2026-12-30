@@ -40,6 +40,9 @@ public class Network {
         channel.registerMessage(id++, ToggleMeditatePacket.class, ToggleMeditatePacket::encode, ToggleMeditatePacket::decode, ToggleMeditatePacket::handle);
         channel.registerMessage(id++, AbilityStatePacket.class, AbilityStatePacket::encode, AbilityStatePacket::decode, AbilityStatePacket::handle);
         channel.registerMessage(id++, VfxPacket.class, VfxPacket::encode, VfxPacket::decode, VfxPacket::handle);
+        channel.registerMessage(id++, IdentityPacket.class, IdentityPacket::encode, IdentityPacket::decode, IdentityPacket::handle);
+        channel.registerMessage(id++, SoulPacket.class, SoulPacket::encode, SoulPacket::decode, SoulPacket::handle);
+        channel.registerMessage(id++, SectMissionPacket.class, SectMissionPacket::encode, SectMissionPacket::decode, SectMissionPacket::handle);
     }
 
     /** 把服务端能力数据整包同步给该玩家客户端 */
@@ -170,6 +173,16 @@ public class Network {
                     player.displayClientMessage(net.minecraft.network.chat.Component.literal("§c斗气不足，无法突破"), true);
                     return;
                 }
+                // 修行路线（2026-12-31）：选定属性后，突破需消耗一枚同属性元丹
+                if (cap.identityChosen && cap.cultivationAttr != com.celestial_sky.battle.registry.Attr.NONE) {
+                    var pill = com.celestial_sky.battle.registry.ModItems.PILLS.get(cap.cultivationAttr);
+                    if (pill != null && !consumePill(player, pill.get())) {
+                        long left = connectPillCount(player, pill.get());
+                        player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                                "§c突破需要一枚 " + cap.cultivationAttr.title() + "元丹（背包里有 " + left + " 枚）"), true);
+                        return;
+                    }
+                }
                 if (cap.advanceStage()) {
                     cap.chi = 0f;
                     player.displayClientMessage(net.minecraft.network.chat.Component.literal("§b突破成功！当前境界：§e" + cap.realmName()), false);
@@ -181,6 +194,22 @@ public class Network {
             });
             ctx.get().setPacketHandled(true);
         }
+    }
+
+    /** 从背包扣掉一枚指定丹药 */
+    private static boolean consumePill(ServerPlayer p, net.minecraft.world.item.Item item) {
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            var st = inv.getItem(i);
+            if (st.is(item)) { st.shrink(1); return true; }
+        }
+        return false;
+    }
+    private static long connectPillCount(ServerPlayer p, net.minecraft.world.item.Item item) {
+        long c = 0;
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) if (inv.getItem(i).is(item)) c += inv.getItem(i).getCount();
+        return c;
     }
 
     // ===== 客户端 → 服务端：切换入定（需先打坐） =====
@@ -202,6 +231,84 @@ public class Network {
                 }
                 ServerAbilityData.save(player);
                 syncTo(player);
+            });
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    // ===== 客户端 → 服务端：确认身份（身份罗盘） =====
+    public static class IdentityPacket {
+        public final String gender, origin, talent, attr;
+        public IdentityPacket(String gender, String origin, String talent, String attr) {
+            this.gender = gender; this.origin = origin; this.talent = talent; this.attr = attr;
+        }
+        public static void encode(IdentityPacket m, FriendlyByteBuf b) { b.writeUtf(m.gender); b.writeUtf(m.origin); b.writeUtf(m.talent); b.writeUtf(m.attr); }
+        public static IdentityPacket decode(FriendlyByteBuf b) { return new IdentityPacket(b.readUtf(), b.readUtf(), b.readUtf(), b.readUtf()); }
+        public static void handle(IdentityPacket msg, Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> {
+                ServerPlayer p = ctx.get().getSender();
+                if (p == null) return;
+                var cap = ServerAbilityData.get(p);
+                if (cap.identityChosen) {
+                    p.displayClientMessage(net.minecraft.network.chat.Component.literal("§c身份已确定，无法更改"), true);
+                    return;
+                }
+                cap.identityChosen = true;
+                cap.identityGender = msg.gender;
+                cap.identityOrigin = msg.origin;
+                cap.identityTalent = msg.talent;
+                try { cap.cultivationAttr = com.celestial_sky.battle.registry.Attr.valueOf(msg.attr); } catch (Exception ignored) {}
+                // 出身附带
+                int oi = com.celestial_sky.battle.registry.IdentityData.originIndex(msg.origin);
+                cap.coins += com.celestial_sky.battle.registry.IdentityData.ORIGIN_COINS[oi];
+                if (oi == 3) cap.addBodyExp(5);
+                if (oi == 5) cap.lifespanYears += 20f;
+                // 天赋附带
+                int ti = com.celestial_sky.battle.registry.IdentityData.talentIndex(msg.talent);
+                if (ti == 5) cap.maxChi *= 1.3f;
+                ServerAbilityData.save(p);
+                syncTo(p);
+                p.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                        "§b身份已定：§e" + msg.gender + " · " + msg.origin + " · " + msg.talent + " · " + cap.cultivationAttr.title() + "系"), false);
+            });
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    // ===== 客户端 → 服务端：消耗魂力强化斗气（魂修） =====
+    public static class SoulPacket {
+        public static void encode(SoulPacket m, FriendlyByteBuf b) {}
+        public static SoulPacket decode(FriendlyByteBuf b) { return new SoulPacket(); }
+        public static void handle(SoulPacket m, Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> {
+                ServerPlayer p = ctx.get().getSender();
+                if (p == null) return;
+                var cap = ServerAbilityData.get(p);
+                if (cap.soulPower < 1f) {
+                    p.displayClientMessage(net.minecraft.network.chat.Component.literal("§c魂力不足，先去击杀灵兽或敌人攥取魂魄"), true);
+                    return;
+                }
+                cap.soulPower -= 1f;
+                cap.refreshMaxChi();
+                cap.chi = Math.min(cap.maxChi, cap.chi + 5f);
+                ServerAbilityData.save(p);
+                syncTo(p);
+                p.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                        "§d以魂养气：斗气上限提升，当前魂力 " + String.format("%.1f", cap.soulPower)), false);
+            });
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    // ===== 客户端 → 服务端：宗门派遣 NPC 下副本 =====
+    public static class SectMissionPacket {
+        public static void encode(SectMissionPacket m, FriendlyByteBuf b) {}
+        public static SectMissionPacket decode(FriendlyByteBuf b) { return new SectMissionPacket(); }
+        public static void handle(SectMissionPacket m, Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> {
+                ServerPlayer p = ctx.get().getSender();
+                if (p == null) return;
+                com.celestial_sky.battle.ability.SectMission.run(p);
             });
             ctx.get().setPacketHandled(true);
         }

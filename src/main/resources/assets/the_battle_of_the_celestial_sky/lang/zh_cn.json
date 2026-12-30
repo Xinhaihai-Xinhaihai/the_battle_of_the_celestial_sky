@@ -426,5 +426,18 @@
   "item.the_battle_of_the_celestial_sky.scroll_tian_yan_jue": "天衍诀·卷轴",
   "item.the_battle_of_the_celestial_sky.scroll_qi_huang_jue": "气皇诀·卷轴",
   "item.the_battle_of_the_celestial_sky.scroll_yuan_qi_dun": "元气盾·卷轴",
-  "item.the_battle_of_the_celestial_sky.scroll_hong_meng_dun": "鸿蒙盾·卷轴"
+  "item.the_battle_of_the_celestial_sky.scroll_hong_meng_dun": "鸿蒙盾·卷轴",
+  "item.the_battle_of_the_celestial_sky.identity_compass": "身份罗盘",
+  "item.the_battle_of_the_celestial_sky.sect_token": "宗门令",
+  "skill.the_battle_of_the_celestial_sky.soul_harvest": "魂修·锁魂",
+  "item.the_battle_of_the_celestial_sky.pill_gold": "金元丹",
+  "item.the_battle_of_the_celestial_sky.pill_wood": "木元丹",
+  "item.the_battle_of_the_celestial_sky.pill_water": "水元丹",
+  "item.the_battle_of_the_celestial_sky.pill_fire": "火元丹",
+  "item.the_battle_of_the_celestial_sky.pill_earth": "土元丹",
+  "item.the_battle_of_the_celestial_sky.pill_ice": "冰元丹",
+  "item.the_battle_of_the_celestial_sky.pill_thunder": "雷元丹",
+  "item.the_battle_of_the_celestial_sky.pill_wind": "风元丹",
+  "item.the_battle_of_the_celestial_sky.pill_none": "无元丹",
+  "item.the_battle_of_the_celestial_sky.pill_beast": "兽元丹"
 }

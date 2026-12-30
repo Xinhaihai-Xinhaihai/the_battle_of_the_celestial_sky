@@ -2,6 +2,9 @@ package com.celestial_sky.battle.registry;
 
 import com.celestial_sky.battle.TheBattleOfTheCelestialSky;
 import com.celestial_sky.battle.items.CushionItem;
+import com.celestial_sky.battle.items.IdentityCompassItem;
+import com.celestial_sky.battle.items.PillItem;
+import com.celestial_sky.battle.items.SectTokenItem;
 import com.celestial_sky.battle.items.SkillScrollItem;
 import com.celestial_sky.battle.items.YaoyuItem;
 import net.minecraft.core.registries.Registries;
@@ -30,6 +33,18 @@ public class ModItems {
     public static final RegistryObject<Item> CUSHION = ITEMS.register("cushion", CushionItem::new);
     public static final RegistryObject<Item> YAOYU = ITEMS.register("yaoyu", YaoyuItem::new);
 
+    /** 十系属性元丹（修行路线突破用，2026-12-31 新增） */
+    public static final java.util.Map<Attr, RegistryObject<Item>> PILLS = new java.util.EnumMap<>(Attr.class);
+    static {
+        for (Attr a : Attr.values()) {
+            PILLS.put(a, ITEMS.register("pill_" + a.name().toLowerCase(), () -> new PillItem(a)));
+        }
+    }
+
+    /** 身份罗盘 / 宗门令（2026-12-31 新增） */
+    public static final RegistryObject<Item> IDENTITY_COMPASS = ITEMS.register("identity_compass", IdentityCompassItem::new);
+    public static final RegistryObject<Item> SECT_TOKEN = ITEMS.register("sect_token", SectTokenItem::new);
+
     static {
         for (Skill s : Skills.ALL) {
             SCROLLS.add(ITEMS.register("scroll_" + s.key, () -> new SkillScrollItem(s.key)));
@@ -43,6 +58,9 @@ public class ModItems {
                 for (RegistryObject<Item> ro : SCROLLS) output.accept(ro.get());
                 output.accept(CUSHION.get());
                 output.accept(YAOYU.get());
+                for (RegistryObject<Item> ro : PILLS.values()) output.accept(ro.get());
+                output.accept(IDENTITY_COMPASS.get());
+                output.accept(SECT_TOKEN.get());
             })
             .build());
 }

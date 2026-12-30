@@ -87,6 +87,23 @@ public class CelestialSkyAbilityCapability {
         if (bodyStrength >= 10f) bodyExp = 0;
         return up;
     }
+    // ===== 身份 / 修行路线 / 魂修（2026-12-31 新增） =====
+    /** 是否已用身份罗盘确定身份 */
+    public boolean identityChosen = false;
+    public String identityGender = "男";
+    public String identityOrigin = "散修";
+    public String identityTalent = "凡骨";
+    /** 斗气属性（修行路线主属性） */
+    public Attr cultivationAttr = Attr.NONE;
+    /** 铜币 */
+    public int coins = 0;
+    /** 宗门贡献 */
+    public int sectContribution = 0;
+    /** 魂力（魂修，击杀他人/灵兽攥取魂魄累积） */
+    public float soulPower = 0f;
+    /** 派遣历练的冷却计时 tick */
+    public int sectMissionCooldown = 0;
+
     /** 冷却结束的世界时间（tick），key -> tick */
     public Map<String, Long> cooldownUntil = new HashMap<>();
 
@@ -207,9 +224,9 @@ public class CelestialSkyAbilityCapability {
         return m;
     }
 
-    /** 无定诀提升斗气上限 */
+    /** 无定诀提升斗气上限；魂修积攒的魂力额外加成斗气上限 */
     public void refreshMaxChi() {
-        float base = 100f;
+        float base = 100f + soulPower * 0.5f;
         Skill p = activePassiveSkill();
         if (p != null && "wu_ding_jue".equals(p.key)) base = 120f;
         maxChi = base;
@@ -218,7 +235,7 @@ public class CelestialSkyAbilityCapability {
 
     /** 每 tick 斗气回复量 */
     public float chiRegenPerTick() {
-        float regen = 0.35f;
+        float regen = 0.35f * (1f + soulPower * 0.01f);
         Skill p = activePassiveSkill();
         regen *= cultivationMultiplier();
         if (p != null) {
@@ -281,6 +298,14 @@ public class CelestialSkyAbilityCapability {
         tag.putInt("BodyExp", bodyExp);
         tag.putFloat("LifespanYears", lifespanYears);
         tag.putInt("YaoyuTicks", yaoyuTicks);
+        tag.putBoolean("IdentityChosen", identityChosen);
+        tag.putString("IdentityGender", identityGender);
+        tag.putString("IdentityOrigin", identityOrigin);
+        tag.putString("IdentityTalent", identityTalent);
+        tag.putString("CultivationAttr", cultivationAttr == null ? "NONE" : cultivationAttr.name());
+        tag.putInt("Coins", coins);
+        tag.putInt("SectContribution", sectContribution);
+        tag.putFloat("SoulPower", soulPower);
         CompoundTag cd = new CompoundTag();
         for (Map.Entry<String, Long> e : cooldownUntil.entrySet()) cd.putLong(e.getKey(), e.getValue());
         tag.put("Cooldowns", cd);
@@ -313,6 +338,15 @@ public class CelestialSkyAbilityCapability {
         bodyExp = tag.getInt("BodyExp");
         lifespanYears = tag.contains("LifespanYears") ? tag.getFloat("LifespanYears") : 100f;
         yaoyuTicks = tag.getInt("YaoyuTicks");
+        identityChosen = tag.getBoolean("IdentityChosen");
+        identityGender = tag.contains("IdentityGender") ? tag.getString("IdentityGender") : "男";
+        identityOrigin = tag.contains("IdentityOrigin") ? tag.getString("IdentityOrigin") : "散修";
+        identityTalent = tag.contains("IdentityTalent") ? tag.getString("IdentityTalent") : "凡骨";
+        try { cultivationAttr = Attr.valueOf(tag.getString("CultivationAttr")); }
+        catch (Exception e) { cultivationAttr = Attr.NONE; }
+        coins = tag.getInt("Coins");
+        sectContribution = tag.getInt("SectContribution");
+        soulPower = tag.getFloat("SoulPower");
         cooldownUntil.clear();
         CompoundTag cd = tag.getCompound("Cooldowns");
         for (String k : cd.getAllKeys()) cooldownUntil.put(k, cd.getLong(k));

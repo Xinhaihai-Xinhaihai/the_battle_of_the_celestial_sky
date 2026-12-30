@@ -126,5 +126,18 @@
   "item.the_battle_of_the_celestial_sky.scroll_lie_shi_shou": "Scroll: lie_shi_shou",
   "item.the_battle_of_the_celestial_sky.scroll_liu_guang_bu": "Scroll: liu_guang_bu",
   "item.the_battle_of_the_celestial_sky.scroll_shi_hun_zhang": "Scroll: shi_hun_zhang",
-  "item.the_battle_of_the_celestial_sky.scroll_wan_jian_gui_zong": "Scroll: wan_jian_gui_zong"
+  "item.the_battle_of_the_celestial_sky.scroll_wan_jian_gui_zong": "Scroll: wan_jian_gui_zong",
+  "item.the_battle_of_the_celestial_sky.identity_compass": "Identity Compass",
+  "item.the_battle_of_the_celestial_sky.sect_token": "Sect Token",
+  "skill.the_battle_of_the_celestial_sky.soul_harvest": "Soul Harvest",
+  "item.the_battle_of_the_celestial_sky.pill_gold": "Gold Pill",
+  "item.the_battle_of_the_celestial_sky.pill_wood": "Wood Pill",
+  "item.the_battle_of_the_celestial_sky.pill_water": "Water Pill",
+  "item.the_battle_of_the_celestial_sky.pill_fire": "Fire Pill",
+  "item.the_battle_of_the_celestial_sky.pill_earth": "Earth Pill",
+  "item.the_battle_of_the_celestial_sky.pill_ice": "Ice Pill",
+  "item.the_battle_of_the_celestial_sky.pill_thunder": "Thunder Pill",
+  "item.the_battle_of_the_celestial_sky.pill_wind": "Wind Pill",
+  "item.the_battle_of_the_celestial_sky.pill_none": "None Pill",
+  "item.the_battle_of_the_celestial_sky.pill_beast": "Beast Pill"
 }

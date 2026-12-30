@@ -36,6 +36,24 @@ public class ServerEvents {
         }
     }
 
+    /** 魂修：击杀敌人或灵兽时攥取魂魄，累积魂力（2026-12-31 新增） */
+    @SubscribeEvent
+    public static void onLivingDeath(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
+        if (event.getEntity().level().isClientSide) return;
+        if (!(event.getSource().getEntity() instanceof ServerPlayer player)) return;
+        if (event.getEntity() instanceof ServerPlayer) return;
+        var cap = ServerAbilityData.get(player);
+        float gain = 0.5f;
+        if (event.getEntity() instanceof net.minecraft.world.entity.monster.Enemy) gain = 1f;
+        if (event.getEntity().getMaxHealth() >= 40f) gain *= 2f;
+        int ti = com.celestial_sky.battle.registry.IdentityData.talentIndex(cap.identityTalent);
+        if (ti == 4) gain *= 2.0f; // 魂修天才
+        cap.soulPower += gain;
+        cap.refreshMaxChi();
+        player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                "§d攥取魂魄 +" + String.format("%.1f", gain) + "（魂力 " + String.format("%.1f", cap.soulPower) + "）"), true);
+    }
+
     @SubscribeEvent
     public static void onTick(net.minecraftforge.event.TickEvent.PlayerTickEvent event) {
         if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
