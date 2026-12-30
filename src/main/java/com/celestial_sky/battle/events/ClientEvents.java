@@ -5,6 +5,7 @@ import com.celestial_sky.battle.client.ClientAbilityData;
 import com.celestial_sky.battle.input.KeyMappings;
 import com.celestial_sky.battle.network.Network;
 import com.celestial_sky.battle.ui.AbilityConfigScreen;
+import com.celestial_sky.battle.ui.SkillWheelScreen;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.api.distmarker.Dist;
@@ -38,16 +39,33 @@ public class ClientEvents {
             return;
         }
 
-        // R：释放当前选中的斗技
-        while (KeyMappings.CAST.consumeClick()) {
-            Network.channel.sendToServer(new Network.CastSkillPacket(ClientAbilityData.selectedSlot));
+        // R：释放当前选中的斗技；蓄力斗技需按住 R 蓄力，松开发射（蓄力越久威力越大）
+        var sel = ClientAbilityData.CAP.equippedAt(ClientAbilityData.selectedSlot);
+        boolean chargeSkill = sel != null && sel.isCharging();
+        if (chargeSkill && KeyMappings.CAST.isDown() && mc.screen == null) {
+            if (ClientAbilityData.chargingTicks >= 0) ClientAbilityData.chargingTicks++;
+            int need = (int) Math.round(sel.chargeSeconds * 20);
+            if (ClientAbilityData.chargingTicks >= need && !ClientAbilityData.chargeReleased) {
+                Network.channel.sendToServer(new Network.CastSkillPacket(ClientAbilityData.selectedSlot, 1f));
+                ClientAbilityData.chargeReleased = true;
+            }
+        } else {
+            if (ClientAbilityData.chargingTicks > 0 && !ClientAbilityData.chargeReleased) {
+                // 提前松手：按已蓄比例释放
+                float ratio = sel != null && sel.chargeSeconds > 0
+                        ? Math.min(1f, ClientAbilityData.chargingTicks / (float) (sel.chargeSeconds * 20)) : 1f;
+                if (ratio > 0.05f) Network.channel.sendToServer(new Network.CastSkillPacket(ClientAbilityData.selectedSlot, ratio));
+            }
+            ClientAbilityData.chargingTicks = 0;
+            ClientAbilityData.chargeReleased = false;
+            while (KeyMappings.CAST.consumeClick()) {
+                Network.channel.sendToServer(new Network.CastSkillPacket(ClientAbilityData.selectedSlot, 1f));
+            }
         }
 
-        // V：在 4 个斗技槽之间循环切换
+        // V：打开斗技轮盘（鼠标指针选择斗技槽位与页数）
         while (KeyMappings.SWITCH.consumeClick()) {
-            ClientAbilityData.selectedSlot = (ClientAbilityData.selectedSlot + 1) % CelestialSkyAbilityCapability.SLOTS;
-            announceSwitch();
-            Network.channel.sendToServer(new Network.SwitchPacket(ClientAbilityData.selectedSlot));
+            mc.setScreen(new com.celestial_sky.battle.ui.SkillWheelScreen());
         }
 
         // X：入定 / 退出入定

@@ -41,7 +41,7 @@ public class AbilityConfigScreen extends Screen {
 
     // ===== 布局常量（按窗口尺寸动态算） =====
     private static final int MARGIN = 10;
-    private static final int ROW_H = 20;
+    private static final int ROW_H = 24;
     private int panelX, panelY, panelW, panelH;
     private int page = 1;
     private static final int SLOTS_PER_PAGE = 4;
@@ -56,8 +56,8 @@ public class AbilityConfigScreen extends Screen {
 
     @Override
     protected void init() {
-        panelW = Math.min(340, this.width - 20);
-        panelH = Math.min(196, this.height - 20);
+        panelW = Math.min(480, this.width - 40);
+        panelH = Math.min(270, this.height - 40);
         panelX = (this.width - panelW) / 2;
         panelY = (this.height - panelH) / 2;
 
@@ -65,17 +65,17 @@ public class AbilityConfigScreen extends Screen {
         listW = (int) (panelW * 0.52);
         rightX = listX + listW + 8;
         rightW = panelX + panelW - rightX - 8;
-        listTop = panelY + 64;
-        listBottom = panelY + panelH - 24;
+        listTop = panelY + 80;
+        listBottom = panelY + panelH - 30;
         slotTop = listTop;
 
         // 页签：斗技 / 功法
         addRenderableWidget(Button.builder(Component.literal(tab == 0 ? "§l§e斗技" : "§7斗技"), b -> {
                     tab = 0; refresh();
-                }).bounds(panelX + panelW - 116, panelY + 5, 52, 14).build());
+                }).bounds(panelX + panelW - 150, panelY + 8, 64, 16).build());
         addRenderableWidget(Button.builder(Component.literal(tab == 1 ? "§l§e功法" : "§7功法"), b -> {
                     tab = 1; refresh();
-                }).bounds(panelX + panelW - 62, panelY + 5, 52, 14).build());
+                }).bounds(panelX + panelW - 80, panelY + 8, 64, 16).build());
 
         // 属性筛选按钮一排
         int bx = listX;
@@ -87,14 +87,14 @@ public class AbilityConfigScreen extends Screen {
             addRenderableWidget(Button.builder(Component.literal(a.title()), b -> {
                         filterAttr = (filterAttr == fa) ? null : fa;
                         scroll = 0;
-                    }).bounds(bx, panelY + 46, bw - 2, 12).build());
+                    }).bounds(bx, panelY + 54, bw - 2, 14).build());
             bx += bw;
         }
         // 已学筛选
         addRenderableWidget(Button.builder(Component.literal(onlyLearned ? "§a已学" : "§7全部"), b -> {
                     onlyLearned = !onlyLearned;
                     refresh();
-                }).bounds(bx, panelY + 46, bw - 2, 12).build());
+                }).bounds(bx, panelY + 54, bw - 2, 14).build());
 
         // 突破按钮（境界）
         addRenderableWidget(Button.builder(Component.literal("§b突破"), b ->
@@ -143,11 +143,11 @@ public class AbilityConfigScreen extends Screen {
         gg.renderOutline(panelX + 1, panelY + 1, panelW - 2, panelH - 2, 0xFF3A2E1A);
 
         // 标题
-        gg.drawString(this.font, "§6§l斗破苍穹 · 修炼面板", panelX + 8, panelY + 6, 0xFFFFFF, true);
+        gg.drawString(this.font, "§6§l斗破苍穹 · 修炼面板", panelX + 12, panelY + 8, 0xFFFFFF, true);
 
         // ===== 状态区：斗气条 / 境界 / 寿元 / 体魄 / 药浴 / 打坐 =====
         float chiFrac = ClientAbilityData.CAP.chiPercent();
-        int chiBarX = listX, chiBarY = panelY + 20, chiBarW = panelW - 16, chiBarH = 6;
+        int chiBarX = listX, chiBarY = panelY + 28, chiBarW = panelW - 16, chiBarH = 8;
         gg.fill(chiBarX, chiBarY, chiBarX + chiBarW, chiBarY + chiBarH, 0xFF202028);
         gg.fill(chiBarX, chiBarY, chiBarX + (int) (chiBarW * chiFrac), chiBarY + chiBarH, 0xFF4AD8F0);
         gg.drawString(this.font, String.format("§b斗气 %.0f/%.0f", ClientAbilityData.CAP.chi, ClientAbilityData.CAP.maxChi),

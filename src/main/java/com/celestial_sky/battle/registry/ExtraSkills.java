@@ -1,0 +1,114 @@
+package com.celestial_sky.battle.registry;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** 原著向扩展斗技库：100 个斗技（2026-12-30 新增），蓄力时间按技能描述设定 */
+public class ExtraSkills {
+    public static final List<Skill> ALL = new ArrayList<>();
+
+    static {
+        ALL.add(new Skill("xi_zhang", Attr.WIND, Rank.HUANG_HIGH, 7.0, 8, 0.6, "吸掌", "风劲吸扯前方目标，造成轻微伤害并拉近身位。", 0.0));
+        ALL.add(new Skill("chui_huo_zhang", Attr.FIRE, Rank.HUANG_HIGH, 4.0, 8, 1.1, "吹火掌", "掌心生火喷吐，灼烧前方敌人。", 0.0));
+        ALL.add(new Skill("pi_shan_zhang", Attr.EARTH, Rank.XU_LOW, 6.0, 15, 1.4, "劈山掌", "土劲下劈，重击身前单体。", 0.0));
+        ALL.add(new Skill("bao_bu", Attr.WIND, Rank.XU_LOW, 6.0, 15, 0.8, "爆步", "脚下爆风，瞬步向前突进并撞开敌人。", 0.0));
+        ALL.add(new Skill("lang_ya", Attr.BEAST, Rank.HUANG_HIGH, 4.0, 8, 1.0, "狼牙", "兽性凝牙，撕咬前方目标。", 0.0));
+        ALL.add(new Skill("you_she", Attr.WATER, Rank.HUANG_MID, 5.0, 8, 0.9, "游蛇", "水蛇游走缠绕，持续侵蚀目标。", 0.0));
+        ALL.add(new Skill("yun_yun", Attr.WIND, Rank.XU_HIGH, 8.0, 15, 1.8, "云韵", "风卷如云，卷起周围气流削伤敌群。", 0.0));
+        ALL.add(new Skill("ying_zhi_yi", Attr.WIND, Rank.XU_MID, 8.0, 15, 0.0, "鹰之翼", "风翼加持，短时间提升移速与跳跃。", 0.0));
+        ALL.add(new Skill("yan_fen_shi_lang_chi", Attr.FIRE, Rank.XU_HIGH, 7.0, 15, 2.0, "焰分噬浪尺", "火焰凝成尺芒，劈开前路。", 0.0));
+        ALL.add(new Skill("liu_he_huo", Attr.FIRE, Rank.XU_MID, 6.0, 15, 1.5, "六合火", "六道火环合围，焚烧周围敌人。", 0.0));
+        ALL.add(new Skill("shi_hu_sui_jin_yin", Attr.GOLD, Rank.XU_HIGH, 8.0, 15, 1.9, "狮虎碎金吟", "金鸣震魂，音波震伤周围敌群。", 0.0));
+        ALL.add(new Skill("tian_huo_san_xuan_bian", Attr.FIRE, Rank.DI_LOW, 12.0, 30, 2.4, "天火三玄变", "三玄火变，蓄力愈久火焰愈烈。", 2.0));
+        ALL.add(new Skill("wu_lun_li_huo_fa", Attr.FIRE, Rank.DI_HIGH, 14.0, 42, 3.0, "五轮离火法", "五轮火阵离火成环，蓄力释放威力巨大。", 2.5));
+        ALL.add(new Skill("yun_luo_xin_yan", Attr.FIRE, Rank.DI_MID, 9.0, 22, 2.0, "陨落心炎", "陨落心炎附体，灼烧目标并焚烧斗气。", 0.0));
+        ALL.add(new Skill("qing_lian_di_xin_huo", Attr.FIRE, Rank.DI_HIGH, 9.0, 22, 2.2, "青莲地心火", "青莲地心火化为莲焰，爆裂烧敌。", 0.0));
+        ALL.add(new Skill("gu_ling_leng_huo", Attr.FIRE, Rank.DI_HIGH, 9.0, 22, 2.2, "骨灵冷火", "阴冷异火穿透肉身，灼伤灵魂。", 0.0));
+        ALL.add(new Skill("hai_xin_yan", Attr.FIRE, Rank.DI_MID, 8.0, 22, 1.9, "海心焰", "海心焰如潮火涌动，淹没前方。", 0.0));
+        ALL.add(new Skill("gui_ling_di_huo", Attr.FIRE, Rank.DI_MID, 8.0, 22, 1.9, "龟灵地火", "龟灵地火沉稳绵长，持续灼烧。", 0.0));
+        ALL.add(new Skill("feng_nu_long_yan", Attr.FIRE, Rank.DI_MID, 8.0, 22, 1.9, "风怒龙炎", "风助火势成龙，席卷前方。", 0.0));
+        ALL.add(new Skill("wan_shou_ling_huo", Attr.FIRE, Rank.DI_MID, 8.0, 22, 1.9, "万兽灵火", "万兽灵火化形，群兽扑噬敌人。", 0.0));
+        ALL.add(new Skill("san_qian_yan_yan_huo", Attr.FIRE, Rank.DI_HIGH, 10.0, 22, 2.4, "三千焱炎火", "三千火焱环绕，成片焚毁敌群。", 0.0));
+        ALL.add(new Skill("jin_di_fen_tian_yan", Attr.FIRE, Rank.TIAN_LOW, 12.0, 30, 2.8, "金帝焚天炎", "金帝之火焚天裂地，重创前方。", 0.0));
+        ALL.add(new Skill("jing_lian_yao_huo", Attr.FIRE, Rank.TIAN_MID, 14.0, 42, 3.4, "净莲妖火", "净莲妖火净化万物，莲花爆燃。", 0.0));
+        ALL.add(new Skill("zi_yun_yi", Attr.WIND, Rank.DI_LOW, 10.0, 15, 0.0, "紫云翼", "紫云翼展开，短时疾行与滑翔。", 0.0));
+        ALL.add(new Skill("san_qian_lei_dong", Attr.THUNDER, Rank.DI_LOW, 7.0, 15, 1.6, "三千雷动", "雷光疾走，连闪突进并劈击。", 0.0));
+        ALL.add(new Skill("lei_shen_tui", Attr.THUNDER, Rank.DI_MID, 8.0, 22, 2.0, "雷神腿", "雷神之腿，电光横扫前方。", 0.0));
+        ALL.add(new Skill("lei_di", Attr.THUNDER, Rank.DI_HIGH, 12.0, 30, 2.6, "雷帝", "雷帝威压，召雷劈落敌群。", 0.0));
+        ALL.add(new Skill("di_yin_jue", Attr.NONE, Rank.TIAN_LOW, 12.0, 30, 2.6, "帝印诀", "帝印凝成，蓄力后镇压一方。", 2.0));
+        ALL.add(new Skill("da_tian_zao_hua_zhang", Attr.NONE, Rank.TIAN_MID, 16.0, 42, 3.6, "大天造化掌", "造化一掌，蓄力越久掌力越盛。", 2.5));
+        ALL.add(new Skill("huang_quan_zhang", Attr.EARTH, Rank.DI_HIGH, 12.0, 30, 2.8, "黄泉掌", "黄泉之气凝掌，蓄力重击前方。", 1.5));
+        ALL.add(new Skill("sen_luo_wan_xiang", Attr.WOOD, Rank.DI_HIGH, 10.0, 22, 2.4, "森罗万象", "木气森罗，藤影万象缠杀敌群。", 0.0));
+        ALL.add(new Skill("shu_jie_jiang_dan", Attr.WOOD, Rank.XU_HIGH, 8.0, 15, 1.8, "树界降诞", "召出树海缠绕并刺伤敌人。", 0.0));
+        ALL.add(new Skill("hao_huo_qiu", Attr.FIRE, Rank.HUANG_HIGH, 4.0, 8, 1.1, "豪火球", "喷出炽热豪火球，灼烧前方。", 0.0));
+        ALL.add(new Skill("fen_tian_zhang", Attr.FIRE, Rank.XU_HIGH, 7.0, 15, 1.9, "焚天掌", "焚天一掌，火焰倾泻前方。", 0.0));
+        ALL.add(new Skill("yan_qiang", Attr.FIRE, Rank.XU_MID, 5.0, 15, 1.5, "炎枪", "火凝长枪，直刺目标。", 0.0));
+        ALL.add(new Skill("xuan_bing_ci", Attr.ICE, Rank.XU_MID, 5.0, 15, 1.5, "玄冰刺", "玄冰凝刺，破甲刺击。", 0.0));
+        ALL.add(new Skill("bing_zhui", Attr.ICE, Rank.HUANG_HIGH, 4.0, 8, 1.1, "冰锥", "冰锥飞出，刺伤前方目标。", 0.0));
+        ALL.add(new Skill("bing_feng_shu", Attr.ICE, Rank.XU_HIGH, 8.0, 15, 1.7, "冰封术", "寒气冻结目标，使其僵滞。", 0.0));
+        ALL.add(new Skill("shuang_tian", Attr.ICE, Rank.DI_LOW, 9.0, 22, 2.0, "霜天", "霜天降临，寒意笼罩敌群。", 0.0));
+        ALL.add(new Skill("bing_po", Attr.ICE, Rank.DI_MID, 10.0, 22, 2.2, "冰魄", "冰魄爆发，碎冰四溅。", 0.0));
+        ALL.add(new Skill("han_bing_ren", Attr.ICE, Rank.HUANG_MID, 3.0, 8, 0.9, "寒冰刃", "寒冰薄刃，轻巧斩击。", 0.0));
+        ALL.add(new Skill("shui_long_dan", Attr.WATER, Rank.HUANG_HIGH, 4.0, 8, 1.1, "水龙弹", "水弹成龙，冲撞前方目标。", 0.0));
+        ALL.add(new Skill("shui_qiang", Attr.WATER, Rank.HUANG_MID, 5.0, 8, 0.0, "水墙", "水墙立起，格挡前方伤害。", 0.0));
+        ALL.add(new Skill("shui_dun", Attr.WATER, Rank.HUANG_HIGH, 5.0, 8, 0.9, "水遁", "水遁潜行，短时隐匿身位。", 0.0));
+        ALL.add(new Skill("lian_yi", Attr.WATER, Rank.HUANG_MID, 4.0, 8, 0.8, "涟漪", "水纹扩散，震退近身之敌。", 0.0));
+        ALL.add(new Skill("shui_ren", Attr.WATER, Rank.HUANG_HIGH, 3.0, 8, 1.0, "水刃", "水刃飞斩，割伤前方。", 0.0));
+        ALL.add(new Skill("shui_jing", Attr.WATER, Rank.XU_LOW, 7.0, 15, 0.0, "水镜", "水镜反光，短暂折射伤害。", 0.0));
+        ALL.add(new Skill("shui_lao", Attr.WATER, Rank.XU_MID, 7.0, 15, 1.3, "水牢", "水牢困敌，困缚并侵蚀。", 0.0));
+        ALL.add(new Skill("shui_xiao", Attr.WATER, Rank.XU_HIGH, 8.0, 15, 1.8, "水啸", "水啸潮涌，冲刷敌群。", 0.0));
+        ALL.add(new Skill("feng_ren", Attr.WIND, Rank.HUANG_HIGH, 3.0, 8, 1.0, "风刃", "风刃飞出，切割前方。", 0.0));
+        ALL.add(new Skill("feng_bi", Attr.WIND, Rank.HUANG_MID, 5.0, 8, 0.0, "风壁", "风壁护身，偏转来袭。", 0.0));
+        ALL.add(new Skill("feng_juan_can_yun", Attr.WIND, Rank.XU_HIGH, 8.0, 15, 1.9, "风卷残云", "风卷成涡，绞碎前方。", 0.0));
+        ALL.add(new Skill("feng_sha_zhen", Attr.WIND, Rank.XU_MID, 7.0, 15, 1.5, "风杀阵", "风刃成阵，连斩敌群。", 0.0));
+        ALL.add(new Skill("feng_shen_tui", Attr.WIND, Rank.DI_MID, 9.0, 22, 2.1, "风神腿", "风神腿法，疾踢成风。", 0.0));
+        ALL.add(new Skill("feng_zhi_shu_fu", Attr.WIND, Rank.HUANG_HIGH, 5.0, 8, 0.0, "风之束缚", "风索缠身，束缚目标。", 0.0));
+        ALL.add(new Skill("xuan_feng", Attr.WIND, Rank.HUANG_HIGH, 5.0, 8, 1.0, "旋风", "旋风自起，卷击周围。", 0.0));
+        ALL.add(new Skill("feng_zhi_ling_yu", Attr.WIND, Rank.DI_LOW, 9.0, 22, 1.9, "风之领域", "风域展开，持续削伤域内之敌。", 0.0));
+        ALL.add(new Skill("lie_feng_zhan", Attr.WIND, Rank.XU_HIGH, 7.0, 15, 1.8, "裂风斩", "裂风一斩，斩开前方。", 0.0));
+        ALL.add(new Skill("tu_ci", Attr.EARTH, Rank.HUANG_HIGH, 3.0, 8, 1.0, "土刺", "地刺突起，刺伤目标。", 0.0));
+        ALL.add(new Skill("tu_qiang", Attr.EARTH, Rank.HUANG_MID, 5.0, 8, 0.0, "土墙", "土墙升起，格挡伤害。", 0.0));
+        ALL.add(new Skill("tu_dun", Attr.EARTH, Rank.HUANG_HIGH, 5.0, 8, 0.0, "土盾", "土盾覆身，减伤护体。", 0.0));
+        ALL.add(new Skill("luo_shi_shu", Attr.EARTH, Rank.XU_LOW, 6.0, 15, 1.4, "落石术", "落石成雨，砸伤敌群。", 0.0));
+        ALL.add(new Skill("yan_qiang_shu", Attr.EARTH, Rank.XU_MID, 5.0, 15, 1.5, "岩枪", "岩枪破土，贯穿目标。", 0.0));
+        ALL.add(new Skill("di_zhen", Attr.EARTH, Rank.XU_HIGH, 8.0, 15, 1.8, "地震", "大地震荡，震倒并震伤敌人。", 0.0));
+        ALL.add(new Skill("shan_beng", Attr.EARTH, Rank.DI_LOW, 10.0, 22, 2.0, "山崩", "山崩石落，压塌前方。", 0.0));
+        ALL.add(new Skill("tu_yuan_bao", Attr.EARTH, Rank.XU_HIGH, 7.0, 15, 1.7, "土元爆", "土元炸裂，碎石四射。", 0.0));
+        ALL.add(new Skill("shi_hua", Attr.EARTH, Rank.XU_MID, 6.0, 15, 0.0, "石化", "石化之气缠身，僵化目标。", 0.0));
+        ALL.add(new Skill("teng_bian", Attr.WOOD, Rank.HUANG_HIGH, 3.0, 8, 1.0, "藤鞭", "藤鞭抽击，击退目标。", 0.0));
+        ALL.add(new Skill("jing_ji", Attr.WOOD, Rank.HUANG_MID, 4.0, 8, 0.8, "荆棘", "荆棘丛生，划伤近敌。", 0.0));
+        ALL.add(new Skill("luo_ye_fei_hua", Attr.WOOD, Rank.XU_MID, 6.0, 15, 1.4, "落叶飞花", "木叶如刀，飞花散伤。", 0.0));
+        ALL.add(new Skill("shu_dun", Attr.WOOD, Rank.HUANG_HIGH, 5.0, 8, 0.0, "树盾", "木盾盘生，减伤护身。", 0.0));
+        ALL.add(new Skill("du_teng", Attr.WOOD, Rank.XU_HIGH, 7.0, 15, 1.7, "毒藤", "毒藤缠绕，附毒持续伤害。", 0.0));
+        ALL.add(new Skill("qing_mu_sheng_ji", Attr.WOOD, Rank.XU_MID, 8.0, 15, 0.0, "青木生机", "青木生机，缓慢回复自身。", 0.0));
+        ALL.add(new Skill("wan_mu_chao_sheng", Attr.WOOD, Rank.DI_MID, 10.0, 22, 2.0, "万木朝生", "万木朝生，木灵群起攻敌。", 0.0));
+        ALL.add(new Skill("jin_ren", Attr.GOLD, Rank.HUANG_HIGH, 3.0, 8, 1.0, "金刃", "金刃飞斩，锋锐割伤。", 0.0));
+        ALL.add(new Skill("jin_zhong", Attr.GOLD, Rank.XU_MID, 6.0, 15, 0.0, "金钟", "金钟罩体，大幅减伤。", 0.0));
+        ALL.add(new Skill("jin_guang_ci", Attr.GOLD, Rank.XU_HIGH, 7.0, 15, 1.8, "金光刺", "金光凝刺，直刺要害。", 0.0));
+        ALL.add(new Skill("jin_gang_tui", Attr.GOLD, Rank.HUANG_HIGH, 4.0, 8, 1.1, "金刚腿", "金刚腿劲，近身猛踢。", 0.0));
+        ALL.add(new Skill("qian_jun_zhan", Attr.GOLD, Rank.XU_HIGH, 8.0, 15, 1.9, "千军斩", "千军斩落，横斩前方。", 0.0));
+        ALL.add(new Skill("po_jun", Attr.GOLD, Rank.DI_LOW, 10.0, 22, 2.1, "破军", "破军一击，击溃阵势。", 0.0));
+        ALL.add(new Skill("lie_kong_zhan", Attr.NONE, Rank.XU_HIGH, 7.0, 15, 1.8, "裂空斩", "裂空一斩，无视屏障。", 0.0));
+        ALL.add(new Skill("lei_quan", Attr.THUNDER, Rank.HUANG_HIGH, 3.0, 8, 1.1, "雷拳", "雷拳击出，电光爆响。", 0.0));
+        ALL.add(new Skill("dian_guang_huo_shi", Attr.THUNDER, Rank.XU_LOW, 5.0, 15, 1.3, "电光火石", "电光一闪，迅击目标。", 0.0));
+        ALL.add(new Skill("lei_niao", Attr.THUNDER, Rank.XU_HIGH, 7.0, 15, 1.8, "雷鸟", "雷鸟展翼，俯冲电击。", 0.0));
+        ALL.add(new Skill("tian_lei_zhan", Attr.THUNDER, Rank.DI_MID, 10.0, 22, 2.3, "天雷斩", "引天雷落下，劈斩前方。", 0.0));
+        ALL.add(new Skill("lei_yun", Attr.THUNDER, Rank.DI_HIGH, 14.0, 30, 2.8, "雷云", "雷云聚顶，蓄力越久雷势越猛。", 2.5));
+        ALL.add(new Skill("wu_lei_hong_ding", Attr.THUNDER, Rank.DI_HIGH, 14.0, 30, 2.9, "五雷轰顶", "五雷齐落，轰击敌群。", 2.0));
+        ALL.add(new Skill("lang_hao", Attr.BEAST, Rank.XU_MID, 6.0, 15, 1.4, "狼嚎", "狼嚎震魂，摄敌并震伤。", 0.0));
+        ALL.add(new Skill("hu_xiao", Attr.BEAST, Rank.XU_HIGH, 7.0, 15, 1.7, "虎啸", "虎啸山林，震慑并击退。", 0.0));
+        ALL.add(new Skill("xiong_wang_zhi_li", Attr.BEAST, Rank.XU_MID, 6.0, 15, 1.5, "熊王之力", "熊王之力，重击前方。", 0.0));
+        ALL.add(new Skill("ying_ji", Attr.BEAST, Rank.XU_MID, 5.0, 15, 1.4, "鹰击", "鹰击长空，俯冲撕裂。", 0.0));
+        ALL.add(new Skill("she_chan", Attr.BEAST, Rank.XU_LOW, 4.0, 15, 1.2, "蛇缠", "蛇缠绞杀，束缚目标。", 0.0));
+        ALL.add(new Skill("zhu_wang", Attr.BEAST, Rank.HUANG_HIGH, 5.0, 8, 0.9, "蛛网", "蛛网黏身，迟滞目标。", 0.0));
+        ALL.add(new Skill("shou_xue_fei_teng", Attr.BEAST, Rank.XU_HIGH, 8.0, 15, 1.7, "兽血沸腾", "兽血沸腾，短时提升攻防。", 0.0));
+        ALL.add(new Skill("po_kong_zhang", Attr.NONE, Rank.XU_LOW, 6.0, 15, 1.3, "破空掌", "破空一掌，掌力穿空。", 0.0));
+        ALL.add(new Skill("beng_quan", Attr.NONE, Rank.HUANG_HIGH, 3.0, 8, 1.0, "崩拳", "崩拳直击，震伤目标。", 0.0));
+        ALL.add(new Skill("lie_shi_shou", Attr.EARTH, Rank.HUANG_HIGH, 4.0, 8, 1.0, "裂石手", "裂石手劲，碎地伤敌。", 0.0));
+        ALL.add(new Skill("liu_guang_bu", Attr.WIND, Rank.HUANG_HIGH, 5.0, 8, 0.0, "流光步", "流光身法，短时加速。", 0.0));
+        ALL.add(new Skill("shi_hun_zhang", Attr.NONE, Rank.XU_HIGH, 7.0, 15, 1.7, "噬魂掌", "噬魂掌力，重创目标。", 0.0));
+        ALL.add(new Skill("wan_jian_gui_zong", Attr.GOLD, Rank.TIAN_LOW, 14.0, 30, 2.8, "万剑归宗", "万剑归宗，蓄力越久剑潮越盛。", 2.0));
+    }
+
+    public static void registerAll(List<Skill> target) { target.addAll(ALL); }
+}

@@ -8,6 +8,10 @@ public class ClientAbilityData {
     public static final CelestialSkyAbilityCapability CAP = new CelestialSkyAbilityCapability();
     /** 当前选中的斗技槽（V 切换的就是这个） */
     public static int selectedSlot = 0;
+    /** 蓄力中已累积的 tick（客户端本地） */
+    public static int chargingTicks = 0;
+    /** 蓄力已释放（等待松开） */
+    public static boolean chargeReleased = false;
 
     public static void apply(CompoundTag tag) {
         if (tag == null) return;

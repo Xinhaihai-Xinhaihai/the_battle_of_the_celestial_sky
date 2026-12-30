@@ -7,7 +7,7 @@ import org.lwjgl.glfw.GLFW;
 /**
  * 按键绑定：
  *  - R：释放当前选中的斗技
- *  - V：循环切换（已装斗技槽位 -> 当前修炼功法）
+ *  - V：打开斗技轮盘（鼠标选择槽位与页数）
  *  - G：打开功法/斗技总面板
  */
 public class KeyMappings {

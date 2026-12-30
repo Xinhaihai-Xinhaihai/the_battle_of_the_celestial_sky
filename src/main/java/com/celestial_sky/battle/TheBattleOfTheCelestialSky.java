@@ -20,6 +20,7 @@ public class TheBattleOfTheCelestialSky {
         bus.addListener(this::commonSetup);
         ModItems.ITEMS.register(bus);
         ModItems.TABS.register(bus);
+        com.celestial_sky.battle.registry.ModBlocks.BLOCKS.register(bus);
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {

@@ -50,11 +50,14 @@ public class Network {
     // ===== 客户端 → 服务端：释放斗技 =====
     public static class CastSkillPacket {
         public final int slot;
+        /** 蓄力比例 0~1 */
+        public final float charge;
 
-        public CastSkillPacket(int slot) { this.slot = slot; }
+        public CastSkillPacket(int slot) { this(slot, 1f); }
+        public CastSkillPacket(int slot, float charge) { this.slot = slot; this.charge = charge; }
 
-        public static void encode(CastSkillPacket msg, FriendlyByteBuf buf) { buf.writeVarInt(msg.slot); }
-        public static CastSkillPacket decode(FriendlyByteBuf buf) { return new CastSkillPacket(buf.readVarInt()); }
+        public static void encode(CastSkillPacket msg, FriendlyByteBuf buf) { buf.writeVarInt(msg.slot); buf.writeFloat(msg.charge); }
+        public static CastSkillPacket decode(FriendlyByteBuf buf) { return new CastSkillPacket(buf.readVarInt(), buf.readFloat()); }
 
         public static void handle(CastSkillPacket msg, Supplier<NetworkEvent.Context> ctx) {
             ctx.get().enqueueWork(() -> {
@@ -72,7 +75,7 @@ public class Network {
                     }
                 }
                 if (ServerAbilityData.tryUse(player, msg.slot, now)) {
-                    if (s != null) SkillEffect.play(player, s);
+                    if (s != null) SkillEffect.play(player, s, msg.charge);
                 }
                 syncTo(player);
             });

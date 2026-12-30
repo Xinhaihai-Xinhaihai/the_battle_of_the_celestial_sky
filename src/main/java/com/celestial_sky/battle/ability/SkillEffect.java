@@ -24,8 +24,13 @@ public class SkillEffect {
     private static final double RADIUS = 4.5;
 
     public static void play(ServerPlayer player, Skill skill) {
+        play(player, skill, 1.0f);
+    }
+
+    public static void play(ServerPlayer player, Skill skill, float chargeRatio) {
         ServerLevel level = player.serverLevel();
         Vec3 pos = player.position();
+        double powerBoost = 1.0 + Math.max(0f, Math.min(1f, chargeRatio)) * 0.8;
 
         // ===== 粒子 + 音效 =====
         switch (skill.attr) {
@@ -67,16 +72,45 @@ public class SkillEffect {
                 break;
         }
 
+        // ===== 蓄力/范围光效：玩家前方光柱 + 环形冲击波 =====
+        spawnBurst(level, skill.attr, pos, powerBoost);
+
         // ===== 伤害判定（只有主动斗技且 power > 0 的才打伤害） =====
         if (!skill.isPassive() && skill.power > 0) {
-            dealDamage(player, skill);
+            dealDamage(player, skill, powerBoost);
         }
 
         TheBattleOfTheCelestialSky.LOGGER.debug("Cast skill {} by {}", skill.key, player.getName().getString());
     }
 
     /** 对前方范围内的活体目标造成伤害；纯被动功法不触发 */
+    /** 属性专属光效：前方光柱 + 冲击环 */
+    private static void spawnBurst(ServerLevel level, Attr attr, Vec3 pos, double boost) {
+        Vec3 fwd = pos.add(0, 0, 0);
+        int n = (int) (12 * boost);
+        for (int i = 0; i < n; i++) {
+            double a = Math.PI * 2 * i / n;
+            double r = 1.5;
+            double x = pos.x + Math.cos(a) * r, z = pos.z + Math.sin(a) * r;
+            switch (attr) {
+                case FIRE -> level.sendParticles(ParticleTypes.FLAME, x, pos.y + 0.8, z, 1, 0, 0.05, 0, 0.01);
+                case ICE -> level.sendParticles(ParticleTypes.SNOWFLAKE, x, pos.y + 0.8, z, 1, 0, 0.05, 0, 0.01);
+                case WATER -> level.sendParticles(ParticleTypes.DRIPPING_WATER, x, pos.y + 0.8, z, 1, 0, 0.05, 0, 0.01);
+                case EARTH -> level.sendParticles(ParticleTypes.POOF, x, pos.y + 0.3, z, 1, 0, 0.05, 0, 0.01);
+                case WIND -> level.sendParticles(ParticleTypes.CLOUD, x, pos.y + 0.8, z, 1, 0, 0.05, 0, 0.01);
+                case WOOD -> level.sendParticles(ParticleTypes.COMPOSTER, x, pos.y + 0.8, z, 1, 0, 0.05, 0, 0.01);
+                case THUNDER -> level.sendParticles(ParticleTypes.ELECTRIC_SPARK, x, pos.y + 1.0, z, 1, 0, 0.05, 0, 0.01);
+                case GOLD -> level.sendParticles(ParticleTypes.CRIT, x, pos.y + 1.0, z, 1, 0, 0.05, 0, 0.01);
+                default -> level.sendParticles(ParticleTypes.ENCHANT, x, pos.y + 1.2, z, 1, 0, 0.05, 0, 0.01);
+            }
+        }
+    }
+
     private static void dealDamage(ServerPlayer player, Skill skill) {
+        dealDamage(player, skill, 1.0);
+    }
+
+    private static void dealDamage(ServerPlayer player, Skill skill, double powerBoost) {
         ServerLevel level = player.serverLevel();
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle();
@@ -86,7 +120,7 @@ public class SkillEffect {
                 center.x + RADIUS, center.y + RADIUS * 0.6, center.z + RADIUS);
 
         // 基础伤害：技能威力 × 品阶倍率
-        double baseDamage = 4.0 * skill.power * skill.rank.powerMultiplier();
+        double baseDamage = 4.0 * skill.power * skill.rank.powerMultiplier() * powerBoost;
         // 境界加成：境界越高伤害越高（大境界 tier 0~10）
         CelestialSkyAbilityCapability cap = ServerAbilityData.get(player);
         double realmBonus = 1.0 + cap.realm.tier * 0.15 + (cap.realmStage - 1) * 0.01;

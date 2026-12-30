@@ -18,12 +18,22 @@ public class Skill {
     public final double power;
     public final String displayName;
     public final String description;
+    /** 蓄力秒数：> 0 表示需要按住蓄力后释放（0 = 瞬发） */
+    public final double chargeSeconds;
 
     public Skill(String key, Attr attr, Rank rank, double cooldownSeconds, int chiCost, double power, String displayName, String description) {
-        this(key, attr, rank, Kind.ACTIVE, cooldownSeconds, chiCost, power, displayName, description);
+        this(key, attr, rank, Kind.ACTIVE, cooldownSeconds, chiCost, power, displayName, description, 0.0);
+    }
+
+    public Skill(String key, Attr attr, Rank rank, double cooldownSeconds, int chiCost, double power, String displayName, String description, double chargeSeconds) {
+        this(key, attr, rank, Kind.ACTIVE, cooldownSeconds, chiCost, power, displayName, description, chargeSeconds);
     }
 
     public Skill(String key, Attr attr, Rank rank, Kind kind, double cooldownSeconds, int chiCost, double power, String displayName, String description) {
+        this(key, attr, rank, kind, cooldownSeconds, chiCost, power, displayName, description, 0.0);
+    }
+
+    public Skill(String key, Attr attr, Rank rank, Kind kind, double cooldownSeconds, int chiCost, double power, String displayName, String description, double chargeSeconds) {
         this.key = key;
         this.id = UUID.nameUUIDFromBytes(key.getBytes());
         this.attr = attr;
@@ -34,9 +44,13 @@ public class Skill {
         this.power = power;
         this.displayName = displayName;
         this.description = description;
+        this.chargeSeconds = Math.max(0.0, chargeSeconds);
     }
 
     public boolean isPassive() { return kind == Kind.PASSIVE; }
+
+    /** 是否需要蓄力释放 */
+    public boolean isCharging() { return chargeSeconds > 0; }
 
     @Override
     public String toString() {

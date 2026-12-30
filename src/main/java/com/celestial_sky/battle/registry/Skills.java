@@ -45,19 +45,21 @@ public class Skills {
         ALL.add(new Skill("shui_man_tuo_luo", Attr.WATER, Rank.HUANG_MID, 9.0, COST_MEDIUM, 1.5,
                 "水曼陀罗", "水流缠绕单体敌人，造成水属性伤害并降低目标移动速度。"));
         ALL.add(new Skill("shi_shan_lie", Attr.EARTH, Rank.HUANG_MID, 10.0, COST_MEDIUM, 2.0,
-                "狮山裂", "蓄力后向前打出震荡劲，对前方小范围敌人造成土属性重击伤害。"));
+                "狮山裂", "蓄力后向前打出震荡劲，对前方小范围敌人造成土属性重击伤害。", 1.5));
 
         // ===== 早期预留的高阶斗技 =====
         ALL.add(new Skill("flame_lotus_fury", Attr.FIRE, Rank.TIAN_HIGH, 4.0, 18, 1.0,
                 "佛怒火莲", "一朵被极度愤怒灼烧的莲花，造成火属性伤害。"));
         ALL.add(new Skill("eight_extremes_crash", Attr.THUNDER, Rank.HUANG_HIGH, 9.0, 42, 3.2,
-                "八极崩", "雷霆向八个方向扩散冲击，强力震波。"));
+                "八极崩", "雷霆向八个方向扩散冲击，强力震波。", 2.0));
         ALL.add(new Skill("mystic_ice_dragon_soar", Attr.ICE, Rank.XU_HIGH, 6.5, 30, 2.3,
                 "玄冰龙翔", "玄冰龙腾空而起，拖出霜息风暴。"));
         ALL.add(new Skill("strange_fire", Attr.FIRE, Rank.DI_MID, 5.5, 22, 1.6,
                 "异火", "游离于常规之外的异火，伤害难以预测。"));
         ALL.add(new Skill("golden_adamant_slash", Attr.GOLD, Rank.TIAN_LOW, 3.5, 16, 1.1,
                 "金刚斩", "一剑凌虚的金刚裁肢。"));
+        // 原著向 100 个扩展斗技
+        ExtraSkills.registerAll(ALL);
     }
 
     /** 按 key / 显示名 / UUID 查技能 */

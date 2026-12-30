@@ -28,15 +28,15 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = TheBattleOfTheCelestialSky.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public class AbilityHud {
 
-    private static final int SLOT = 24;       // 槽位尺寸
+    private static final int SLOT = 32;       // 槽位尺寸
     private static final int GAP = 4;         // 槽间距
-    private static final int CORNER = 5;      // 圆角半径
+    private static final int CORNER = 6;      // 圆角半径
 
     private static final ResourceLocation TEX =
             new ResourceLocation(TheBattleOfTheCelestialSky.MOD_ID, "textures/gui/hud.png");
 
     /** 轮盘半径（槽心到中心） */
-    private static final int WHEEL_R = 52;
+    private static final int WHEEL_R = 68;
     /** 每页槽数 */
     public static final int PER_PAGE = 8;
 
@@ -56,7 +56,7 @@ public class AbilityHud {
 
         // ===== 轮盘中心：屏幕中下 =====
         int cx = width / 2;
-        int cy = height - 92;
+        int cy = height - 112;
 
         // 半透明圆底盘
         for (int dy = -WHEEL_R - SLOT / 2 - 6; dy <= WHEEL_R + SLOT / 2 + 6; dy++) {
@@ -101,9 +101,21 @@ public class AbilityHud {
         gg.drawCenteredString(mc.font, "§e第 " + page + "/" + totalPages + " 页", cx, cy - 10, 0xFFFFFF);
         gg.drawCenteredString(mc.font, sel != null ? "§b" + sel.displayName : "§7空槽", cx, cy + 1, 0xFFFFFF);
 
+        // 蓄力条
+        if (sel != null && sel.isCharging()) {
+            if (ClientAbilityData.chargingTicks < 0) ClientAbilityData.chargingTicks = 0;
+            int need = (int) Math.round(sel.chargeSeconds * 20);
+            float ratio = need <= 0 ? 1f : Math.min(1f, Math.max(0, ClientAbilityData.chargingTicks) / (float) need);
+            int barW = 70, barH = 5;
+            int bx = cx - barW / 2, by = cy + 14;
+            gg.fill(bx, by, bx + barW, by + barH, 0xAA000000);
+            gg.fill(bx, by, bx + (int) (barW * ratio), by + barH, ratio >= 1f ? 0xFFFFD84A : 0xFF4AD8F0);
+            gg.drawCenteredString(mc.font, ratio >= 1f ? "§e蓄力完成！松开释放" : "§b蓄力中…", cx, by + 7, 0xFFFFFF);
+        }
+
         // ===== 左侧：斗气条 + 页数页码 =====
         int barW = 8, barH = SLOT + 16;
-        int bx = cx - WHEEL_R - SLOT - 30, by = cy - barH / 2;
+        int bx = cx - WHEEL_R - SLOT - 36, by = cy - barH / 2;
         fillRounded(gg, bx, by, barW, barH, 4, 0x88000000);
         float frac = cap.chiPercent();
         int fillH = (int) ((barH - 4) * frac);
@@ -119,7 +131,7 @@ public class AbilityHud {
         gg.drawString(mc.font, "§8/" + totalPages, px, cy + 17, 0x888888, true);
 
         // ===== 右侧信息 =====
-        int rx = cx + WHEEL_R + SLOT / 2 + 10;
+        int rx = cx + WHEEL_R + SLOT / 2 + 24;
         Skill passive = cap.activePassiveSkill();
         String passiveText = passive != null
                 ? "§6功法§f: " + passive.displayName
@@ -131,7 +143,7 @@ public class AbilityHud {
         if (cap.yaoyuTicks > 0) gg.drawString(mc.font, "§b药浴 §f" + (cap.yaoyuTicks / 20) + "s", rx, cy + 22, 0xFFFFFF, true);
         else if (cap.meditating) gg.drawString(mc.font, "§d入定中", rx, cy + 22, 0xFFFFFF, true);
         else if (cap.sitting) gg.drawString(mc.font, "§d打坐中", rx, cy + 22, 0xFFFFFF, true);
-        gg.drawString(mc.font, "§7[R释放] [V切换] [X入定] [G面板]", cx - WHEEL_R - SLOT - 30, cy + barH / 2 + 12, 0xFFAAAAAA, true);
+        gg.drawString(mc.font, "§7[R释放] [V轮盘] [X入定] [G面板]", cx - WHEEL_R - SLOT - 30, cy + barH / 2 + 20, 0xFFAAAAAA, true);
     };
 
     @SubscribeEvent
