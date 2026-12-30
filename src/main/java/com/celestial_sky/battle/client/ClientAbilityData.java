@@ -8,6 +8,12 @@ public class ClientAbilityData {
     public static final CelestialSkyAbilityCapability CAP = new CelestialSkyAbilityCapability();
     /** 当前选中的斗技槽（V 切换的就是这个） */
     public static int selectedSlot = 0;
+    /** 是否正按住 V 显示轮盘 */
+    public static boolean wheelOpen = false;
+    /** 轮盘当前页（1 开始） */
+    public static int wheelPage = 1;
+    /** 鼠标滚轮累计偏移（用于翻页） */
+    public static double wheelScroll = 0;
     /** 蓄力中已累积的 tick（客户端本地） */
     public static int chargingTicks = 0;
     /** 蓄力已释放（等待松开） */

@@ -6,6 +6,7 @@ import com.celestial_sky.battle.input.KeyMappings;
 import com.celestial_sky.battle.network.Network;
 import com.celestial_sky.battle.ui.AbilityConfigScreen;
 import com.celestial_sky.battle.ui.SkillWheelScreen;
+import com.celestial_sky.battle.ui.SkillWheelRenderer;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.api.distmarker.Dist;
@@ -63,10 +64,21 @@ public class ClientEvents {
             }
         }
 
-        // V：打开斗技轮盘（鼠标指针选择斗技槽位与页数）
-        while (KeyMappings.SWITCH.consumeClick()) {
-            mc.setScreen(new com.celestial_sky.battle.ui.SkillWheelScreen());
+        // V：按住显示斗技轮盘（GameRenderer 层画），松开消失并选中悬停槽位
+        boolean vDown = KeyMappings.SWITCH.isDown();
+        if (vDown && !ClientAbilityData.wheelOpen) {
+            ClientAbilityData.wheelOpen = true;
+            ClientAbilityData.wheelPage = ClientAbilityData.selectedSlot / SkillWheelRenderer.PER_PAGE + 1;
+        } else if (!vDown && ClientAbilityData.wheelOpen) {
+            ClientAbilityData.wheelOpen = false;
+            var w = mc.getWindow();
+            int hover = SkillWheelRenderer.hoveredSlot(mc, w.getGuiScaledWidth(), w.getGuiScaledHeight());
+            if (hover >= 0) {
+                ClientAbilityData.selectedSlot = hover;
+                Network.channel.sendToServer(new Network.SwitchPacket(ClientAbilityData.selectedSlot));
+            }
         }
+        while (KeyMappings.SWITCH.consumeClick()) {}
 
         // X：入定 / 退出入定
         while (KeyMappings.MEDITATE.consumeClick()) {
@@ -91,6 +103,30 @@ public class ClientEvents {
         if (event.getStage() != net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
         com.celestial_sky.battle.client.ClientSkillVfx.render(
                 event.getPoseStack(), event.getCamera().getPosition(), event.getPartialTick());
+    }
+
+    /** 按住 V 时在 HUD 层画轮盘 */
+    @SubscribeEvent
+    public static void onRenderOverlay(net.minecraftforge.client.event.RenderGuiOverlayEvent.Post event) {
+        if (ClientAbilityData.wheelOpen) {
+            var w = event.getWindow();
+            SkillWheelRenderer.render(event.getGuiGraphics(), Minecraft.getInstance(),
+                    w.getGuiScaledWidth(), w.getGuiScaledHeight());
+        }
+    }
+
+    /** 轮盘打开时滚轮翻页 */
+    @SubscribeEvent
+    public static void onScroll(net.minecraftforge.client.event.InputEvent.MouseScrollingEvent event) {
+        if (!ClientAbilityData.wheelOpen) return;
+        ClientAbilityData.wheelScroll += event.getScrollDelta();
+        if (Math.abs(ClientAbilityData.wheelScroll) >= 1.0) {
+            int totalPages = Math.max(1, (CelestialSkyAbilityCapability.SLOTS + SkillWheelRenderer.PER_PAGE - 1) / SkillWheelRenderer.PER_PAGE);
+            ClientAbilityData.wheelPage = Math.max(1, Math.min(totalPages,
+                    ClientAbilityData.wheelPage + (ClientAbilityData.wheelScroll > 0 ? 1 : -1)));
+            ClientAbilityData.wheelScroll = 0;
+        }
+        event.setCanceled(true);
     }
 
     /** 切换槽位时在物品栏上方提示当前技能名 */
