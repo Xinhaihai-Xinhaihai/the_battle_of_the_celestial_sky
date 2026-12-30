@@ -43,7 +43,7 @@ public class AbilityHud {
     public static final IGuiOverlay OVERLAY = (gui, gg, partialTick, width, height) -> {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui) return;
-        if (mc.screen instanceof AbilityConfigScreen) return; // 面板打开时不重复画
+        if (mc.screen instanceof AbilityConfigScreen) return; // 面板打开时不重复画\n        if (mc.screen instanceof SkillWheelScreen) return; // 轮盘(V)打开时不重复画
 
         CelestialSkyAbilityCapability cap = ClientAbilityData.CAP;
         long now = mc.level == null ? 0 : mc.level.getGameTime();

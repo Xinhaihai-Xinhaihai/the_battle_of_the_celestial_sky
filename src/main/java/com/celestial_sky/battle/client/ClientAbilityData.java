@@ -17,4 +17,9 @@ public class ClientAbilityData {
         if (tag == null) return;
         CAP.load(tag);
     }
+
+    /** 收到服务端广播的斗技特效包 */
+    public static void onVfx(com.celestial_sky.battle.network.Network.VfxPacket msg) {
+        ClientSkillVfx.spawn(msg.skillKey, msg.x, msg.y, msg.z, msg.charge);
+    }
 }

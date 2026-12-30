@@ -9,6 +9,7 @@ import com.celestial_sky.battle.registry.Skill;
 import com.celestial_sky.battle.registry.Skills;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkEvent;
@@ -38,6 +39,7 @@ public class Network {
         channel.registerMessage(id++, BreakthroughPacket.class, BreakthroughPacket::encode, BreakthroughPacket::decode, BreakthroughPacket::handle);
         channel.registerMessage(id++, ToggleMeditatePacket.class, ToggleMeditatePacket::encode, ToggleMeditatePacket::decode, ToggleMeditatePacket::handle);
         channel.registerMessage(id++, AbilityStatePacket.class, AbilityStatePacket::encode, AbilityStatePacket::decode, AbilityStatePacket::handle);
+        channel.registerMessage(id++, VfxPacket.class, VfxPacket::encode, VfxPacket::decode, VfxPacket::handle);
     }
 
     /** 把服务端能力数据整包同步给该玩家客户端 */
@@ -75,7 +77,16 @@ public class Network {
                     }
                 }
                 if (ServerAbilityData.tryUse(player, msg.slot, now)) {
-                    if (s != null) SkillEffect.play(player, s, msg.charge);
+                    if (s != null) {
+                        SkillEffect.play(player, s, msg.charge);
+                        // 广播特效给附近玩家（客户端生成模型）
+                        if (channel != null) {
+                            Vec3 pos = player.position();
+                            channel.send(PacketDistributor.NEAR.with(
+                                            () -> new PacketDistributor.TargetPoint(pos.x, pos.y, pos.z, 48.0, player.level().dimension())),
+                                    new VfxPacket(s.key, pos.x, pos.y + 1.0, pos.z, msg.charge));
+                        }
+                    }
                 }
                 syncTo(player);
             });
@@ -209,6 +220,33 @@ public class Network {
 
         public static void handle(AbilityStatePacket msg, Supplier<NetworkEvent.Context> ctx) {
             ctx.get().enqueueWork(() -> ClientAbilityData.apply(msg.snapshot.tag));
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    // ===== 服务端 → 客户端：广播斗技特效模型（在三维场景生成特效贴图模型） =====
+    public static class VfxPacket {
+        public final String skillKey;
+        public final double x, y, z;
+        public final float charge;
+
+        public VfxPacket(String skillKey, double x, double y, double z, float charge) {
+            this.skillKey = skillKey;
+            this.x = x; this.y = y; this.z = z; this.charge = charge;
+        }
+
+        public static void encode(VfxPacket msg, FriendlyByteBuf buf) {
+            buf.writeUtf(msg.skillKey);
+            buf.writeDouble(msg.x); buf.writeDouble(msg.y); buf.writeDouble(msg.z);
+            buf.writeFloat(msg.charge);
+        }
+
+        public static VfxPacket decode(FriendlyByteBuf buf) {
+            return new VfxPacket(buf.readUtf(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readFloat());
+        }
+
+        public static void handle(VfxPacket msg, Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> ClientAbilityData.onVfx(msg));
             ctx.get().setPacketHandled(true);
         }
     }

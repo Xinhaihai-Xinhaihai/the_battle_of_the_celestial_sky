@@ -1,1 +1,141 @@
-{"parent": "minecraft:block/cube_all", "textures": {"all": "the_battle_of_the_celestial_sky:item/cushion"}}
+{
+  "textures": {
+    "body": "the_battle_of_the_celestial_sky:block/minecart_body",
+    "wheel": "the_battle_of_the_celestial_sky:block/minecart_wheel",
+    "chassis": "the_battle_of_the_celestial_sky:block/minecart_chassis",
+    "seat": "the_battle_of_the_celestial_sky:block/minecart_seat",
+    "particle": "the_battle_of_the_celestial_sky:block/minecart_body"
+  },
+  "elements": [
+    {
+      "name": "chassis",
+      "from": [1.0, 2.0, 1.0],
+      "to": [15.0, 4.0, 15.0],
+      "faces": {
+        "north": {"uv": [0.0, 0.0, 16.0, 2.0], "texture": "#chassis"},
+        "east":  {"uv": [0.0, 0.0, 16.0, 2.0], "texture": "#chassis"},
+        "south": {"uv": [0.0, 0.0, 16.0, 2.0], "texture": "#chassis"},
+        "west":  {"uv": [0.0, 0.0, 16.0, 2.0], "texture": "#chassis"},
+        "up":    {"uv": [0.0, 0.0, 16.0, 16.0], "texture": "#chassis"},
+        "down":  {"uv": [0.0, 0.0, 16.0, 16.0], "texture": "#chassis"}
+      }
+    },
+    {
+      "name": "wheel_fl",
+      "from": [0.0, 0.0, 2.0],
+      "to": [2.0, 3.0, 6.0],
+      "faces": {
+        "north": {"uv": [0.0, 0.0, 2.0, 3.0], "texture": "#wheel"},
+        "east":  {"uv": [0.0, 0.0, 4.0, 3.0], "texture": "#wheel"},
+        "south": {"uv": [0.0, 0.0, 2.0, 3.0], "texture": "#wheel"},
+        "west":  {"uv": [0.0, 0.0, 4.0, 3.0], "texture": "#wheel"},
+        "up":    {"uv": [0.0, 0.0, 2.0, 4.0], "texture": "#wheel"},
+        "down":  {"uv": [0.0, 0.0, 2.0, 4.0], "texture": "#wheel"}
+      }
+    },
+    {
+      "name": "wheel_fr",
+      "from": [14.0, 0.0, 2.0],
+      "to": [16.0, 3.0, 6.0],
+      "faces": {
+        "north": {"uv": [0.0, 0.0, 2.0, 3.0], "texture": "#wheel"},
+        "east":  {"uv": [0.0, 0.0, 4.0, 3.0], "texture": "#wheel"},
+        "south": {"uv": [0.0, 0.0, 2.0, 3.0], "texture": "#wheel"},
+        "west":  {"uv": [0.0, 0.0, 4.0, 3.0], "texture": "#wheel"},
+        "up":    {"uv": [0.0, 0.0, 2.0, 4.0], "texture": "#wheel"},
+        "down":  {"uv": [0.0, 0.0, 2.0, 4.0], "texture": "#wheel"}
+      }
+    },
+    {
+      "name": "wheel_bl",
+      "from": [0.0, 0.0, 10.0],
+      "to": [2.0, 3.0, 14.0],
+      "faces": {
+        "north": {"uv": [0.0, 0.0, 2.0, 3.0], "texture": "#wheel"},
+        "east":  {"uv": [0.0, 0.0, 4.0, 3.0], "texture": "#wheel"},
+        "south": {"uv": [0.0, 0.0, 2.0, 3.0], "texture": "#wheel"},
+        "west":  {"uv": [0.0, 0.0, 4.0, 3.0], "texture": "#wheel"},
+        "up":    {"uv": [0.0, 0.0, 2.0, 4.0], "texture": "#wheel"},
+        "down":  {"uv": [0.0, 0.0, 2.0, 4.0], "texture": "#wheel"}
+      }
+    },
+    {
+      "name": "wheel_br",
+      "from": [14.0, 0.0, 10.0],
+      "to": [16.0, 3.0, 14.0],
+      "faces": {
+        "north": {"uv": [0.0, 0.0, 2.0, 3.0], "texture": "#wheel"},
+        "east":  {"uv": [0.0, 0.0, 4.0, 3.0], "texture": "#wheel"},
+        "south": {"uv": [0.0, 0.0, 2.0, 3.0], "texture": "#wheel"},
+        "west":  {"uv": [0.0, 0.0, 4.0, 3.0], "texture": "#wheel"},
+        "up":    {"uv": [0.0, 0.0, 2.0, 4.0], "texture": "#wheel"},
+        "down":  {"uv": [0.0, 0.0, 2.0, 4.0], "texture": "#wheel"}
+      }
+    },
+    {
+      "name": "wall_north",
+      "from": [1.0, 4.0, 1.0],
+      "to": [15.0, 10.0, 3.0],
+      "faces": {
+        "north": {"uv": [0.0, 0.0, 16.0, 6.0], "texture": "#body"},
+        "east":  {"uv": [0.0, 0.0, 2.0, 6.0], "texture": "#body"},
+        "south": {"uv": [0.0, 0.0, 16.0, 6.0], "texture": "#body"},
+        "west":  {"uv": [0.0, 0.0, 2.0, 6.0], "texture": "#body"},
+        "up":    {"uv": [0.0, 0.0, 16.0, 2.0], "texture": "#body"},
+        "down":  {"uv": [0.0, 0.0, 16.0, 2.0], "texture": "#body"}
+      }
+    },
+    {
+      "name": "wall_south",
+      "from": [1.0, 4.0, 13.0],
+      "to": [15.0, 10.0, 15.0],
+      "faces": {
+        "north": {"uv": [0.0, 0.0, 16.0, 6.0], "texture": "#body"},
+        "east":  {"uv": [0.0, 0.0, 2.0, 6.0], "texture": "#body"},
+        "south": {"uv": [0.0, 0.0, 16.0, 6.0], "texture": "#body"},
+        "west":  {"uv": [0.0, 0.0, 2.0, 6.0], "texture": "#body"},
+        "up":    {"uv": [0.0, 0.0, 16.0, 2.0], "texture": "#body"},
+        "down":  {"uv": [0.0, 0.0, 16.0, 2.0], "texture": "#body"}
+      }
+    },
+    {
+      "name": "wall_west",
+      "from": [1.0, 4.0, 3.0],
+      "to": [3.0, 10.0, 13.0],
+      "faces": {
+        "north": {"uv": [0.0, 0.0, 2.0, 6.0], "texture": "#body"},
+        "east":  {"uv": [0.0, 0.0, 16.0, 6.0], "texture": "#body"},
+        "south": {"uv": [0.0, 0.0, 2.0, 6.0], "texture": "#body"},
+        "west":  {"uv": [0.0, 0.0, 16.0, 6.0], "texture": "#body"},
+        "up":    {"uv": [0.0, 0.0, 2.0, 16.0], "texture": "#body"},
+        "down":  {"uv": [0.0, 0.0, 2.0, 16.0], "texture": "#body"}
+      }
+    },
+    {
+      "name": "wall_east",
+      "from": [13.0, 4.0, 3.0],
+      "to": [15.0, 10.0, 13.0],
+      "faces": {
+        "north": {"uv": [0.0, 0.0, 2.0, 6.0], "texture": "#body"},
+        "east":  {"uv": [0.0, 0.0, 16.0, 6.0], "texture": "#body"},
+        "south": {"uv": [0.0, 0.0, 2.0, 6.0], "texture": "#body"},
+        "west":  {"uv": [0.0, 0.0, 16.0, 6.0], "texture": "#body"},
+        "up":    {"uv": [0.0, 0.0, 2.0, 16.0], "texture": "#body"},
+        "down":  {"uv": [0.0, 0.0, 2.0, 16.0], "texture": "#body"}
+      }
+    },
+    {
+      "name": "seat",
+      "from": [4.0, 4.0, 4.0],
+      "to": [12.0, 6.0, 12.0],
+      "faces": {
+        "north": {"uv": [0.0, 0.0, 8.0, 2.0], "texture": "#seat"},
+        "east":  {"uv": [0.0, 0.0, 8.0, 2.0], "texture": "#seat"},
+        "south": {"uv": [0.0, 0.0, 8.0, 2.0], "texture": "#seat"},
+        "west":  {"uv": [0.0, 0.0, 8.0, 2.0], "texture": "#seat"},
+        "up":    {"uv": [0.0, 0.0, 8.0, 8.0], "texture": "#seat"},
+        "down":  {"uv": [0.0, 0.0, 8.0, 8.0], "texture": "#seat"}
+      }
+    }
+  ]
+}

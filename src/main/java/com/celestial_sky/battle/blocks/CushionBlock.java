@@ -16,9 +16,10 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** 蒲团方块：放下后可右键坐上去打坐，斗气回复 ×3；打坐中可在面板入定 */
+/** 蒲团矿车：坐进去打坐，斗气回复 ×3；打坐中可在面板入定 */
 public class CushionBlock extends Block {
-    private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 6, 15);
+    /** 矿车坐进去的碰撞：底盘+车斗，中间留空 */
+    private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 10, 16);
 
     public CushionBlock(Properties props) { super(props); }
 
@@ -42,8 +43,8 @@ public class CushionBlock extends Block {
             cap.sitX = pos.getX();
             cap.sitY = pos.getY();
             cap.sitZ = pos.getZ();
-            // 坐到蒲团上：把玩家位置挪到蒲团中心上方
-            sp.setPos(pos.getX() + 0.5, pos.getY() + 0.35, pos.getZ() + 0.5);
+            // 坐进矿车：玩家位置挪到车斗坐垫上方
+            sp.setPos(pos.getX() + 0.5, pos.getY() + 0.38, pos.getZ() + 0.5);
             sp.setDeltaMovement(0, 0, 0);
             sp.displayClientMessage(Component.literal("§b盘膝打坐，斗气回复 ×3（走动自动起身）"), true);
         }

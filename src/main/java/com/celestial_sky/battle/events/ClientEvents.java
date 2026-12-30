@@ -77,11 +77,20 @@ public class ClientEvents {
         while (KeyMappings.PANEL.consumeClick()) {
             mc.setScreen(new AbilityConfigScreen());
         }
+        com.celestial_sky.battle.client.ClientSkillVfx.tick();
     }
 
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         ClientAbilityData.selectedSlot = 0;
+    }
+
+    /** 三维场景渲染斗技特效模型（在粒子阶段之后） */
+    @SubscribeEvent
+    public static void onRenderLevel(net.minecraftforge.client.event.RenderLevelStageEvent event) {
+        if (event.getStage() != net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+        com.celestial_sky.battle.client.ClientSkillVfx.render(
+                event.getPoseStack(), event.getCamera().getPosition(), event.getPartialTick());
     }
 
     /** 切换槽位时在物品栏上方提示当前技能名 */
