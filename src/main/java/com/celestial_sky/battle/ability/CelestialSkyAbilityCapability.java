@@ -58,7 +58,12 @@ public class CelestialSkyAbilityCapability {
 
     /** 寿元上限：100 年 + 大境界 ×50 + 身体素质 ×10 */
     public float maxLifespanYears() {
-        return 100f + realm.tier * 50f + bodyStrength * 10f;
+        return 100f + realm.tier * 50f + effectiveBodyStrength() * 10f;
+    }
+
+    /** 实际体魄 = 修炼体魄 + 轮回罗盘身份加成（天生神力 +2 等，动态计算） */
+    public float effectiveBodyStrength() {
+        return Math.min(10f, bodyStrength + identityBodyBonus());
     }
 
     /** 当前修炼速度倍率：打坐 ×3、入定 ×2、药浴 ×10 */
@@ -67,13 +72,14 @@ public class CelestialSkyAbilityCapability {
         if (sitting) m *= 3f;
         if (meditating) m *= 2f;
         if (yaoyuTicks > 0) m *= 10f;
+        m *= identityCultivationMultiplier();
         return m;
     }
 
     /** 八极崩等体术类斗技的身体素质要求，不满足返回提示文本，满足返回 null */
     public String bodyRequirementMissing(Skill skill) {
-        if (skill != null && "eight_extremes_crash".equals(skill.key) && bodyStrength < 3f) {
-            return "八极崩需要身体素质达到 3 级（当前 " + (int) bodyStrength + " 级）";
+        if (skill != null && "eight_extremes_crash".equals(skill.key) && effectiveBodyStrength() < 3f) {
+            return "八极崩需要身体素质达到 3 级（当前 " + (int) effectiveBodyStrength() + " 级）";
         }
         return null;
     }
@@ -92,7 +98,7 @@ public class CelestialSkyAbilityCapability {
         return up;
     }
     // ===== 身份 / 修行路线 / 魂修（2026-12-31 新增） =====
-    /** 是否已用身份罗盘确定身份 */
+    /** 是否已用轮回罗盘确定身份 */
     public boolean identityChosen = false;
     public String identityGender = "男";
     public String identityOrigin = "散修";
@@ -236,15 +242,78 @@ public class CelestialSkyAbilityCapability {
                     break;
             }
         }
+        m *= identityDamageMultiplier(skill); // 轮回罗盘身份加成
         return m;
     }
 
-    /** 无定诀提升斗气上限；魂修积攒的魂力额外加成斗气上限 */
+    // ===== 轮回罗盘身份加成（2026-12-31：动态计算，换身份即时生效、不叠加） =====
+    public float identityMaxChiMultiplier() {
+        float m = 1f;
+        String o = identityOrigin, t = identityTalent;
+        if ("古家子弟".equals(o)) m *= 1.15f;
+        else if ("纳兰家".equals(o)) m *= 1.10f;
+        else if ("黑角域散修".equals(o)) m *= 1.05f;
+        else if ("天焚炼气塔守卫".equals(o)) m *= 1.08f;
+        if ("斗气双修".equals(t)) m *= 1.30f;
+        if ("血脉觉醒".equals(t)) m *= 1.20f;
+        return m;
+    }
+
+    public float identityDamageMultiplier(Skill skill) {
+        if (skill == null) return 1f;
+        float m = 1f;
+        String o = identityOrigin, t = identityTalent;
+        Attr a = skill.attr;
+        if ("萧家子弟".equals(o) && a == Attr.FIRE) m *= 1.10f;
+        if ("异火亲和".equals(t) && a == Attr.FIRE) m *= 1.20f;
+        if ("冰灵体质".equals(t) && (a == Attr.ICE || a == Attr.WATER)) m *= 1.15f;
+        if ("木灵体质".equals(t) && a == Attr.WOOD) m *= 1.15f;
+        if ("风灵体质".equals(t) && a == Attr.WIND) m *= 1.15f;
+        if ("雷灵体质".equals(t) && a == Attr.THUNDER) m *= 1.15f;
+        if ("火灵体质".equals(t) && a == Attr.FIRE) m *= 1.15f;
+        if ("厚土之体".equals(t) && a == Attr.EARTH) m *= 1.15f;
+        if ("金锐之体".equals(t) && a == Attr.GOLD) m *= 1.15f;
+        if ("蛇人族".equals(o) && a == Attr.BEAST) m *= 1.10f;
+        if ("远古血脉".equals(t)) m *= 1.10f;
+        return m;
+    }
+
+    public float identityCooldownMultiplier() {
+        return "空间天赋".equals(identityTalent) ? 0.85f : 1f;
+    }
+
+    public float identityRegenMultiplier() {
+        float m = 1f;
+        if ("云岚宗弟子".equals(identityOrigin) || "星陨阁".equals(identityOrigin)) m *= 1.10f;
+        return m;
+    }
+
+    public float identityCultivationMultiplier() {
+        return "迦南学院学员".equals(identityOrigin) ? 1.05f : 1f;
+    }
+
+    public float identityBodyBonus() {
+        float b = 0f;
+        if ("天生神力".equals(identityTalent)) b += 2f;
+        else if ("佣兵出身".equals(identityOrigin) || "魔兽山脉猎户".equals(identityOrigin)) b += 1f;
+        return b;
+    }
+
+    public float identitySoulGainMultiplier() {
+        float m = 1f;
+        if ("魂修天才".equals(identityTalent)) m *= 2.0f;
+        if ("魂殿".equals(identityOrigin)) m *= 1.25f;
+        return m;
+    }
+
+    public boolean identitySoulDrain() { return "噬灵之体".equals(identityTalent); }
+
+    /** 无定诀提升斗气上限；魂修积攒的魂力额外加成斗气上限；轮回罗盘身份再加成 */
     public void refreshMaxChi() {
         float base = 100f + soulPower * 0.5f;
         for (Skill p : learnedPassiveSkills())
             if ("wu_ding_jue".equals(p.key)) base += 20f;
-        maxChi = base;
+        maxChi = base * identityMaxChiMultiplier();
         if (chi > maxChi) chi = maxChi;
     }
 
@@ -252,6 +321,7 @@ public class CelestialSkyAbilityCapability {
     public float chiRegenPerTick() {
         float regen = 0.35f * (1f + soulPower * 0.01f);
         regen *= cultivationMultiplier();
+        regen *= identityRegenMultiplier();
         for (Skill p : learnedPassiveSkills()) {
             switch (p.key) {
                 case "li_chen_jue": regen *= 1.20f; break; // 离尘诀

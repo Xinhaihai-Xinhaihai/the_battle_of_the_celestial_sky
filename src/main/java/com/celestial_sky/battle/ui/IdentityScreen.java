@@ -10,7 +10,7 @@ import net.minecraft.network.chat.Component;
 
 import java.util.Random;
 
-/** 身份罗盘界面：性别 / 出身 / 天赋 / 斗气属性，四个都能随机或手选 */
+/** 轮回罗盘界面：性别 / 出身 / 天赋 / 斗气属性，四个都能随机或手选 */
 public class IdentityScreen extends Screen {
     private int genderIdx = 0;
     private int originIdx = 0;
@@ -20,7 +20,7 @@ public class IdentityScreen extends Screen {
     private int px, py, pw, ph;
 
     public IdentityScreen() {
-        super(Component.literal("身份罗盘"));
+        super(Component.literal("轮回罗盘"));
         var cap = ClientAbilityData.CAP;
         if (cap.identityChosen) {
             genderIdx = Math.max(0, indexOf(IdentityData.GENDERS, cap.identityGender));
@@ -83,13 +83,19 @@ public class IdentityScreen extends Screen {
         renderBackground(gg);
         gg.fill(px, py, px + pw, py + ph, 0xC0101420);
         gg.renderOutline(px, py, pw, ph, 0xFF8A6A3A);
-        gg.drawString(font, "§6§l身份罗盘", px + 12, py + 10, 0xFFFFFF, true);
+        gg.drawString(font, "§6§l轮回罗盘", px + 12, py + 10, 0xFFFFFF, true);
         if (ClientAbilityData.CAP.identityChosen) {
-            gg.drawString(font, "§c身份已定，无法更改", px + 110, py + 10, 0xFFFFFF, true);
+            gg.drawString(font, "§7可随时更换（无限次）", px + 110, py + 10, 0xFFFFFF, true);
         }
         int tx = px + 176;
-        gg.drawString(font, "§7" + IdentityData.ORIGIN_DESC[originIdx], tx, py + 52, 0xFFFFFF, false);
-        gg.drawString(font, "§7" + IdentityData.TALENT_DESC[talentIdx], tx, py + 80, 0xFFFFFF, false);
+        int ty = py + 50;
+        for (var l : font.split(Component.literal("§7" + IdentityData.ORIGIN_DESC[originIdx]), 100)) {
+            gg.drawString(font, l, tx, ty, 0xFFFFFF, false); ty += 10;
+        }
+        ty = py + 84;
+        for (var l : font.split(Component.literal("§7" + IdentityData.TALENT_DESC[talentIdx]), 100)) {
+            gg.drawString(font, l, tx, ty, 0xFFFFFF, false); ty += 10;
+        }
         super.render(gg, mx, my, pt);
     }
 

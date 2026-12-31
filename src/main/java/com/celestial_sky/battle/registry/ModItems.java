@@ -60,7 +60,7 @@ public class ModItems {
         ATTR_WEAPONS.put("shou_hun_bang", Attr.BEAST);
     }
 
-    /** 身份罗盘 / 宗门令（2026-12-31 新增） */
+    /** 轮回罗盘 / 宗门令（2026-12-31 新增） */
     public static final RegistryObject<Item> YAN_FEN_SHI_LANG_CHI = ITEMS.register("yan_fen_shi_lang_chi",
             () -> new AttrWeaponItem(net.minecraft.world.item.Tiers.DIAMOND, 6, -2.2f, Attr.FIRE));
     public static final RegistryObject<Item> FENG_LING_FEN_XING_JIAN = ITEMS.register("feng_ling_fen_xing_jian",

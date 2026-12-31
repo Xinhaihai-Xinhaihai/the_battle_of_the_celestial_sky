@@ -62,7 +62,7 @@ public class CushionBlock extends Block {
             sp.setDeltaMovement(0, 0, 0);
             sp.fallDistance = 0f;
             sp.setPose(net.minecraft.world.entity.Pose.SITTING);
-            sp.displayClientMessage(Component.literal("§b盘膝打坐，斗气回复 ×3（走动自动起身）"), true);
+            sp.displayClientMessage(Component.literal("§b盘膝打坐，斗气回复 ×3（按住 Shift 起身）"), true);
         }
         ServerAbilityData.save(sp);
         Network.syncTo(sp);

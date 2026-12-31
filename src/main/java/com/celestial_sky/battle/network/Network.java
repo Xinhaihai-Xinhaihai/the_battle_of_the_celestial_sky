@@ -288,7 +288,7 @@ public class Network {
         }
     }
 
-    // ===== 客户端 → 服务端：确认身份（身份罗盘） =====
+    // ===== 客户端 → 服务端：确认身份（轮回罗盘） =====
     public static class IdentityPacket {
         public final String gender, origin, talent, attr;
         public final int seq;
@@ -306,27 +306,23 @@ public class Network {
                 if (p == null) return;
                 if (!acceptSeq(p, msg.seq)) { ctx.get().setPacketHandled(true); return; }
                 var cap = ServerAbilityData.get(p);
-                if (cap.identityChosen) {
-                    p.displayClientMessage(net.minecraft.network.chat.Component.literal("§c身份已确定，无法更改"), true);
-                    return;
-                }
+                // 轮回罗盘：可无限次更换身份/天赋/斗气属性（2026-12-31 心海海要求）
+                boolean first = !cap.identityChosen;
                 cap.identityChosen = true;
                 cap.identityGender = msg.gender;
                 cap.identityOrigin = msg.origin;
                 cap.identityTalent = msg.talent;
                 try { cap.cultivationAttr = com.celestial_sky.battle.registry.Attr.valueOf(msg.attr); } catch (Exception ignored) {}
-                // 出身附带
-                int oi = com.celestial_sky.battle.registry.IdentityData.originIndex(msg.origin);
-                cap.coins += com.celestial_sky.battle.registry.IdentityData.ORIGIN_COINS[oi];
-                if (oi == 3) cap.addBodyExp(5);
-                if (oi == 5) cap.lifespanYears += 20f;
-                // 天赋附带
-                int ti = com.celestial_sky.battle.registry.IdentityData.talentIndex(msg.talent);
-                if (ti == 5) cap.maxChi *= 1.3f;
+                // 出身附带只在首次选定时发放铜币；属性加成改为动态计算（见 CelestialSkyAbilityCapability）
+                if (first) {
+                    int oi = com.celestial_sky.battle.registry.IdentityData.originIndex(msg.origin);
+                    cap.coins += com.celestial_sky.battle.registry.IdentityData.ORIGIN_COINS[oi];
+                }
+                cap.refreshMaxChi();
                 ServerAbilityData.save(p);
                 syncTo(p);
                 p.displayClientMessage(net.minecraft.network.chat.Component.literal(
-                        "§b身份已定：§e" + msg.gender + " · " + msg.origin + " · " + msg.talent + " · " + cap.cultivationAttr.title() + "系"), false);
+                        "§b身份已换：§e" + msg.gender + " · " + msg.origin + " · " + msg.talent + " · " + cap.cultivationAttr.title() + "系"), false);
             });
             ctx.get().setPacketHandled(true);
         }

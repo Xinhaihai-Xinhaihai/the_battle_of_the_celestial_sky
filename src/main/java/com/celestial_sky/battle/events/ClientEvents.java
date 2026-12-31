@@ -72,7 +72,7 @@ public class ClientEvents {
                     Network.channel.sendToServer(new Network.CastSkillPacket(ClientAbilityData.selectedSlot, 1f));
                 } else {
                     mc.player.displayClientMessage(net.minecraft.network.chat.Component.literal(
-                            "§c请先用身份罗盘选好身份，再释放斗技"), true);
+                            "§c请先用轮回罗盘选好身份，再释放斗技（可随时重选）"), true);
                 }
             }
         }

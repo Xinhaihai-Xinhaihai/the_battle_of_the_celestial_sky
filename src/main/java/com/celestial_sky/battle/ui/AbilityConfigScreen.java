@@ -112,7 +112,7 @@ public class AbilityConfigScreen extends Screen {
                     var cap = ClientAbilityData.CAP;
                     var msg = cap.identityChosen
                             ? "§e" + cap.identityGender + " · " + cap.identityOrigin + " · " + cap.identityTalent + " · " + cap.cultivationAttr.title() + "系"
-                            : "§c尚未使用身份罗盘";
+                            : "§c尚未使用轮回罗盘";
                     if (this.minecraft != null && this.minecraft.player != null)
                         this.minecraft.player.displayClientMessage(Component.literal(msg), true);
                 }).bounds(panelX + 8, panelY + panelH - 18, 40, 14).build());
@@ -172,7 +172,7 @@ public class AbilityConfigScreen extends Screen {
         gg.drawString(this.font, "§a寿元 §f" + String.format("%.1f", ClientAbilityData.CAP.lifespanYears)
                         + "§7/" + String.format("%.0f", ClientAbilityData.CAP.maxLifespanYears()) + "年",
                 chiBarX + 200, chiBarY + 8, 0xFFFFFF, true);
-        gg.drawString(this.font, "§c体魄 §f" + (int) ClientAbilityData.CAP.bodyStrength + "级"
+        gg.drawString(this.font, "§c体魄 §f" + (int) ClientAbilityData.CAP.effectiveBodyStrength() + "级"
                         + " §7(" + ClientAbilityData.CAP.bodyExp + "/" + (int) (ClientAbilityData.CAP.bodyStrength * 5) + ")",
                 chiBarX + 290, chiBarY + 8, 0xFFFFFF, true);
         String stateTxt = ClientAbilityData.CAP.meditating ? "§d入定中 ×2" : ClientAbilityData.CAP.sitting ? "§d打坐中 ×3" : "§7未打坐";

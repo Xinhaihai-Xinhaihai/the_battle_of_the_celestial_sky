@@ -55,6 +55,18 @@ public class ServerEvents {
         }
     }
 
+    /** 打坐中受到击退/推挤时保持原位（2026-12-31 心海海要求） */
+    @SubscribeEvent
+    public static void onKnockback(net.minecraftforge.event.entity.living.LivingKnockBackEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (player.level().isClientSide) return;
+        var cap = ServerAbilityData.get(player);
+        if (cap.sitting) {
+            event.setCanceled(true);
+            player.setDeltaMovement(0, 0, 0);
+        }
+    }
+
     /** 魂修：击杀敌人或灵兽时攥取魂魄，累积魂力（2026-12-31 新增） */
     @SubscribeEvent
     public static void onLivingDeath(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
@@ -65,9 +77,9 @@ public class ServerEvents {
         float gain = 0.5f;
         if (event.getEntity() instanceof net.minecraft.world.entity.monster.Enemy) gain = 1f;
         if (event.getEntity().getMaxHealth() >= 40f) gain *= 2f;
-        int ti = com.celestial_sky.battle.registry.IdentityData.talentIndex(cap.identityTalent);
-        if (ti == 4) gain *= 2.0f; // 魂修天才
+        gain *= cap.identitySoulGainMultiplier(); // 魂修天才 / 魂殿
         cap.soulPower += gain;
+        if (cap.identitySoulDrain()) cap.chi = Math.min(cap.maxChi, cap.chi + gain * 5f); // 噬灵之体：击杀回气
         cap.refreshMaxChi();
         player.displayClientMessage(net.minecraft.network.chat.Component.literal(
                 "§d攥取魂魄 +" + String.format("%.1f", gain) + "（魂力 " + String.format("%.1f", cap.soulPower) + "）"), true);
@@ -81,21 +93,21 @@ public class ServerEvents {
         if (player.level().isClientSide) return;
         var cap = ServerAbilityData.get(player);
 
-        // 打坐时每 tick 把人锁回蒲团中心（防止被推走/掉落导致坐不实）
+        // 打坐：只有按住 Shift 才起身；被打/被推/被击退都牢牢锁在蒲团上（2026-12-31 心海海要求）
         if (cap.sitting) {
-            if (Math.abs(player.getBlockX() - cap.sitX) > 1
-                    || Math.abs(player.getBlockY() - cap.sitY) > 1
-                    || Math.abs(player.getBlockZ() - cap.sitZ) > 1) {
-                // 离开原位自动起身
+            if (player.isShiftKeyDown()) {
                 cap.sitting = false;
                 cap.meditating = false;
                 player.setPose(net.minecraft.world.entity.Pose.STANDING);
+                player.displayClientMessage(net.minecraft.network.chat.Component.literal("§7已起身"), true);
             } else {
-                // 锁位：钉在蒲团中心顶面，速度清零、取消摔落
+                // 锁位：钉在蒲团中心顶面，速度清零、取消摔落、清掉击退
                 player.setPos(cap.sitX + 0.5, cap.sitY + CushionBlock.SIT_HEIGHT, cap.sitZ + 0.5);
                 player.setPose(net.minecraft.world.entity.Pose.SITTING);
                 player.setDeltaMovement(0, 0, 0);
                 player.fallDistance = 0f;
+                player.hurtTime = 0;
+                player.setSprinting(false);
             }
         }
 

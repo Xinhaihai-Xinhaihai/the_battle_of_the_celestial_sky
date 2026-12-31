@@ -17,7 +17,7 @@ import net.minecraft.world.level.Level;
 
 import java.util.List;
 
-/** 身份罗盘：右键打开身份选择界面（性别 / 出身 / 天赋 / 斗气属性，可随机） */
+/** 轮回罗盘：右键打开身份选择界面（性别 / 出身 / 天赋 / 斗气属性，可随机） */
 public class IdentityCompassItem extends Item {
     public IdentityCompassItem() { super(new Properties().stacksTo(1)); }
 
@@ -44,7 +44,8 @@ public class IdentityCompassItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.literal("右键打开身份罗盘，选择性别 / 出身 / 天赋 / 斗气属性，也可以随机").withStyle(ChatFormatting.GOLD));
-        tooltip.add(Component.literal("只能用一次，选定后无法更改").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.literal("右键打开轮回罗盘，选择性别 / 出身 / 天赋 / 斗气属性，也可以随机").withStyle(ChatFormatting.GOLD));
+        tooltip.add(Component.literal("可无限次重选（2026-12-31）").withStyle(ChatFormatting.YELLOW));
+        tooltip.add(Component.literal("可无限次使用，随时更换身份 / 天赋 / 斗气属性").withStyle(ChatFormatting.GRAY));
     }
 }
