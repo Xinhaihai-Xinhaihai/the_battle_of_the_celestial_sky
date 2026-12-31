@@ -46,12 +46,9 @@ public class ClientEvents {
         }
 
         // R：释放当前选中的斗技；蓄力斗技需按住 R 蓄力，松开发射（蓄力越久威力越大）
-        if (!ClientAbilityData.identityReady()) {
-            while (KeyMappings.CAST.consumeClick()) {}
-            while (KeyMappings.MEDITATE.consumeClick()) {}
-            return;
-        }
-        var sel = ClientAbilityData.CAP.equippedAt(ClientAbilityData.selectedSlot);
+        // 未选身份时只拦截 R/X，不要拦截 V 轮盘和 G 面板（2026-12-31 修“轮盘也打不开了”）
+        var sel = ClientAbilityData.identityReady()
+                ? ClientAbilityData.CAP.equippedAt(ClientAbilityData.selectedSlot) : null;
         boolean chargeSkill = sel != null && sel.isCharging();
         if (chargeSkill && KeyMappings.CAST.isDown() && mc.screen == null) {
             if (ClientAbilityData.chargingTicks >= 0) ClientAbilityData.chargingTicks++;
@@ -70,19 +67,19 @@ public class ClientEvents {
             ClientAbilityData.chargingTicks = 0;
             ClientAbilityData.chargeReleased = false;
             while (KeyMappings.CAST.consumeClick()) {
-                Network.channel.sendToServer(new Network.CastSkillPacket(ClientAbilityData.selectedSlot, 1f));
+                if (ClientAbilityData.identityReady()) {
+                    Network.channel.sendToServer(new Network.CastSkillPacket(ClientAbilityData.selectedSlot, 1f));
+                }
             }
         }
 
         // V：按住显示斗技轮盘；按住期间释放鼠标，镜头不跟着动，用鼠标指针选技能
         boolean vDown = KeyMappings.SWITCH.isDown();
         if (vDown && !ClientAbilityData.wheelOpen) {
-            if (ClientAbilityData.identityReady()) {
-                ClientAbilityData.wheelOpen = true;
-                ClientAbilityData.wheelOpenTime = System.currentTimeMillis();
-                ClientAbilityData.wheelPage = ClientAbilityData.selectedSlot / SkillWheelRenderer.PER_PAGE + 1;
-                ClientAbilityData.releaseMouseForWheel(mc);
-            }
+            ClientAbilityData.wheelOpen = true;
+            ClientAbilityData.wheelOpenTime = System.currentTimeMillis();
+            ClientAbilityData.wheelPage = ClientAbilityData.selectedSlot / SkillWheelRenderer.PER_PAGE + 1;
+            ClientAbilityData.releaseMouseForWheel(mc);
         } else if (!vDown && ClientAbilityData.wheelOpen) {
             ClientAbilityData.wheelOpen = false;
             ClientAbilityData.grabMouseAfterWheel(mc);
@@ -98,9 +95,11 @@ public class ClientEvents {
         }
         while (KeyMappings.SWITCH.consumeClick()) {}
 
-        // X：入定 / 退出入定
+        // X：入定 / 退出入定（未选身份不响应）
         while (KeyMappings.MEDITATE.consumeClick()) {
-            Network.channel.sendToServer(new Network.ToggleMeditatePacket());
+            if (ClientAbilityData.identityReady()) {
+                Network.channel.sendToServer(new Network.ToggleMeditatePacket());
+            }
         }
 
         // G：打开总面板（没选身份也能开，但只读）
