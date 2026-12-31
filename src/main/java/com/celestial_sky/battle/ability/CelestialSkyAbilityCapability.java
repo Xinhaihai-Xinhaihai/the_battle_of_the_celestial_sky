@@ -99,6 +99,8 @@ public class CelestialSkyAbilityCapability {
     public int coins = 0;
     /** 宗门贡献 */
     public int sectContribution = 0;
+    /** 流派：器道/阵道/丹道/御兽/炼魂/无 */
+    public String sectSchool = "无";
     /** 魂力（魂修，击杀他人/灵兽攥取魂魄累积） */
     public float soulPower = 0f;
     /** 派遣历练的冷却计时 tick */
@@ -306,6 +308,7 @@ public class CelestialSkyAbilityCapability {
         tag.putInt("Coins", coins);
         tag.putInt("SectContribution", sectContribution);
         tag.putFloat("SoulPower", soulPower);
+        tag.putString("SectSchool", sectSchool);
         CompoundTag cd = new CompoundTag();
         for (Map.Entry<String, Long> e : cooldownUntil.entrySet()) cd.putLong(e.getKey(), e.getValue());
         tag.put("Cooldowns", cd);
@@ -347,6 +350,7 @@ public class CelestialSkyAbilityCapability {
         coins = tag.getInt("Coins");
         sectContribution = tag.getInt("SectContribution");
         soulPower = tag.getFloat("SoulPower");
+        sectSchool = tag.contains("SectSchool") ? tag.getString("SectSchool") : "无";
         cooldownUntil.clear();
         CompoundTag cd = tag.getCompound("Cooldowns");
         for (String k : cd.getAllKeys()) cooldownUntil.put(k, cd.getLong(k));
