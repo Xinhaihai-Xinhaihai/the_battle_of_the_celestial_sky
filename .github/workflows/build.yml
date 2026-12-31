@@ -36,6 +36,9 @@ jobs:
           fi
           gradle build --no-daemon --stacktrace
 
+      - name: Test
+        run: gradle test --no-daemon --stacktrace
+
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
