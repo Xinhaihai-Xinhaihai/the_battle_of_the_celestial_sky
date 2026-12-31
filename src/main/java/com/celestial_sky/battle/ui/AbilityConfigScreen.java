@@ -117,6 +117,10 @@ public class AbilityConfigScreen extends Screen {
                         this.minecraft.player.displayClientMessage(Component.literal(msg), true);
                 }).bounds(panelX + 8, panelY + panelH - 18, 40, 14).build());
 
+        // 查看当前斗技
+        addRenderableWidget(Button.builder(Component.literal("§7当前斗技"), b -> toggleCurrentSkillPanel())
+                .bounds(listX, panelY + 60, 78, 14).build());
+
         // 关闭
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose())
                 .bounds(panelX + panelW / 2 - 50, panelY + panelH - 18, 100, 14).build());
@@ -310,6 +314,14 @@ public class AbilityConfigScreen extends Screen {
             return true;
         }
         return super.mouseScrolled(mx, my, delta);
+    }
+
+    /** 打开当前斗技查看面板（物品栏左侧的小面板） */
+    private void toggleCurrentSkillPanel() {
+        if (this.minecraft != null && this.minecraft.player != null) {
+            if (CurrentSkillPanel.isOpen()) CurrentSkillPanel.close();
+            else CurrentSkillPanel.open(this.minecraft);
+        }
     }
 
     @Override

@@ -89,24 +89,24 @@ public class Network {
                 long now = player.level().getGameTime();
                 CelestialSkyAbilityCapability cap = ServerAbilityData.get(player);
                 Skill s = cap.equippedAt(msg.slot);
-                if (s != null) {
-                    String missing = cap.bodyRequirementMissing(s);
-                    if (missing != null) {
-                        player.displayClientMessage(net.minecraft.network.chat.Component.literal("§c" + missing), true);
-                        ctx.get().setPacketHandled(true);
-                        return;
-                    }
+                if (s == null) {
+                    player.displayClientMessage(net.minecraft.network.chat.Component.literal("§c该斗技槽还没装配斗技，先在面板里选斗技再装"), true);
+                    ctx.get().setPacketHandled(true);
+                    return;
+                }
+                if (cap.bodyRequirementMissing(s) != null) {
+                    player.displayClientMessage(net.minecraft.network.chat.Component.literal("§c" + cap.bodyRequirementMissing(s)), true);
+                    ctx.get().setPacketHandled(true);
+                    return;
                 }
                 if (ServerAbilityData.tryUse(player, msg.slot, now)) {
-                    if (s != null) {
-                        SkillEffect.play(player, s, msg.charge);
-                        // 广播特效给附近玩家（客户端生成模型）
-                        if (channel != null) {
-                            Vec3 pos = player.position();
-                            channel.send(PacketDistributor.NEAR.with(
-                                            () -> new PacketDistributor.TargetPoint(pos.x, pos.y, pos.z, 48.0, player.level().dimension())),
-                                    new VfxPacket(s.key, pos.x, pos.y + 1.0, pos.z, msg.charge));
-                        }
+                    SkillEffect.play(player, s, msg.charge);
+                    // 广播特效给附近玩家（客户端生成模型）
+                    if (channel != null) {
+                        Vec3 pos = player.position();
+                        channel.send(PacketDistributor.NEAR.with(
+                                                () -> new PacketDistributor.TargetPoint(pos.x, pos.y, pos.z, 48.0, player.level().dimension())),
+                                new VfxPacket(s.key, pos.x, pos.y + 1.0, pos.z, msg.charge));
                     }
                 }
                 syncTo(player);

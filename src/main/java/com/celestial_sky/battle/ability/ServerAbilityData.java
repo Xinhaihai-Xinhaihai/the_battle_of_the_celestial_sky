@@ -114,7 +114,10 @@ public class ServerAbilityData {
     public static boolean tryUse(Player player, int slot, long now) {
         CelestialSkyAbilityCapability cap = get(player);
         Skill s = cap.equippedAt(slot);
-        if (s == null) return false;
+        if (s == null) {
+            player.displayClientMessage(net.minecraft.network.chat.Component.literal("§c该斗技槽还没装配斗技"), true);
+            return false;
+        }
         boolean ok = cap.use(s, now);
         if (ok) save(player);
         return ok;

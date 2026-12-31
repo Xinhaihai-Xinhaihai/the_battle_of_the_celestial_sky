@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** 物品注册：每个功法/斗技一张卷轴 + 一个创造模式物品栏 */
+/** 2026-12-31 心海海要求：物品栏左边加一个查看当前斗技的面板，不重叠、自适应 */
 public class ModItems {
     public static final DeferredRegister<Item> ITEMS =
             DeferredRegister.create(ForgeRegistries.ITEMS, TheBattleOfTheCelestialSky.MOD_ID);
