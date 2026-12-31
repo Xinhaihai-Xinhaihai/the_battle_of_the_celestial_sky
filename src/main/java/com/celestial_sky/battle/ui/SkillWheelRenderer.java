@@ -13,9 +13,10 @@ import net.minecraft.client.gui.GuiGraphics;
  */
 public final class SkillWheelRenderer {
 
-    public static final int PER_PAGE = 8;
-    private static final int SLOT = 30;
-    private static final int RADIUS = 66;
+    /** 一页 16 槽（56 槽分 4 页），环形排布 */
+    public static final int PER_PAGE = 16;
+    private static final int SLOT = 28;
+    private static final int RADIUS = 92;
 
     private SkillWheelRenderer() {}
 
@@ -25,6 +26,9 @@ public final class SkillWheelRenderer {
         double mx = mc.mouseHandler.xpos() * width / (double) mc.getWindow().getScreenWidth();
         double my = mc.mouseHandler.ypos() * height / (double) mc.getWindow().getScreenHeight();
         int page = Math.max(1, ClientAbilityData.wheelPage);
+        // 先判中心空位（中心圆内不选中）
+        double dc = Math.hypot(mx - cx, my - cy);
+        if (dc < RADIUS * 0.35) return -1;
         int start = (page - 1) * PER_PAGE;
         for (int i = 0; i < PER_PAGE; i++) {
             int abs = start + i;
@@ -46,11 +50,16 @@ public final class SkillWheelRenderer {
         int start = (page - 1) * PER_PAGE;
         int hover = hoveredSlot(mc, width, height);
 
-        // 半透明底盘
-        gg.fill(cx - RADIUS - 42, cy - RADIUS - 42, cx + RADIUS + 42, cy + RADIUS + 42, 0x66000000);
-
-        gg.drawCenteredString(mc.font, "§e第 " + page + "/" + totalPages + " 页 §7(滚轮翻页)", cx, cy - 18, 0xFFFFFF);
-        gg.drawCenteredString(mc.font, "§7松开 V 选择", cx, cy + 18, 0xAAAAAA);
+        // 半透明底盘：外圈金边，中心留空
+        int outer = RADIUS + SLOT / 2 + 12;
+        gg.fill(cx - outer, cy - outer, cx + outer, cy + outer, 0x77000000);
+        gg.renderOutline(cx - outer, cy - outer, outer * 2, outer * 2, 0xAA8A6A3A);
+        gg.renderOutline(cx - outer + 1, cy - outer + 1, outer * 2 - 2, outer * 2 - 2, 0x553A2E1A);
+        // 中心圆
+        gg.fill(cx - 34, cy - 34, cx + 34, cy + 34, 0xCC101018);
+        gg.renderOutline(cx - 34, cy - 34, 68, 68, 0xFFD6B06A);
+        gg.drawCenteredString(mc.font, "§e" + page + "/" + totalPages, cx, cy - 10, 0xFFFFFF);
+        gg.drawCenteredString(mc.font, "§7滚轮翻页", cx, cy + 2, 0xAAAAAA);
 
         for (int i = 0; i < PER_PAGE; i++) {
             int abs = start + i;
@@ -75,10 +84,10 @@ public final class SkillWheelRenderer {
             }
         }
 
-        // 悬停名字
+        // 悬停名字（放在中心圆下方，不挡槽位）
         if (hover >= 0) {
             Skill hs = ClientAbilityData.CAP.equippedAt(hover);
-            gg.drawCenteredString(mc.font, hs != null ? "§b" + hs.displayName : "§7空槽位", cx, cy - 4, 0xFFFFFF);
+            gg.drawCenteredString(mc.font, hs != null ? "§b" + hs.displayName : "§7空槽位", cx, cy + 40, 0xFFFFFF);
         }
     }
 }

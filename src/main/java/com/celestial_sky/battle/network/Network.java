@@ -45,6 +45,20 @@ public class Network {
         channel.registerMessage(id++, SectMissionPacket.class, SectMissionPacket::encode, SectMissionPacket::decode, SectMissionPacket::handle);
     }
 
+    /** 每个玩家最近一次接受的客户端包序号：防止乱序/重放包导致状态回滚（2026-12-31 心海海要求） */
+    private static final java.util.Map<java.util.UUID, Integer> LAST_SEQ = new java.util.HashMap<>();
+
+    /** 状态变更类包统一走这里：返回 false 表示这个包过期，应当丢弃 */
+    private static boolean acceptSeq(ServerPlayer player, int seq) {
+        if (seq <= 0) return true; // 未带序号的旧客户端，放行
+        Integer last = LAST_SEQ.get(player.getUUID());
+        if (last != null && seq <= last) return false;
+        LAST_SEQ.put(player.getUUID(), seq);
+        return true;
+    }
+
+    public static void clearSeq(ServerPlayer player) { LAST_SEQ.remove(player.getUUID()); }
+
     /** 把服务端能力数据整包同步给该玩家客户端 */
     public static void syncTo(ServerPlayer player) {
         if (channel == null) return;
@@ -57,17 +71,21 @@ public class Network {
         public final int slot;
         /** 蓄力比例 0~1 */
         public final float charge;
+        /** 客户端包序号，服务端丢弃乱序/重放包 */
+        public final int seq;
 
         public CastSkillPacket(int slot) { this(slot, 1f); }
-        public CastSkillPacket(int slot, float charge) { this.slot = slot; this.charge = charge; }
+        public CastSkillPacket(int slot, float charge) { this(slot, charge, ClientAbilityData.nextSeq()); }
+        public CastSkillPacket(int slot, float charge, int seq) { this.slot = slot; this.charge = charge; this.seq = seq; }
 
-        public static void encode(CastSkillPacket msg, FriendlyByteBuf buf) { buf.writeVarInt(msg.slot); buf.writeFloat(msg.charge); }
-        public static CastSkillPacket decode(FriendlyByteBuf buf) { return new CastSkillPacket(buf.readVarInt(), buf.readFloat()); }
+        public static void encode(CastSkillPacket msg, FriendlyByteBuf buf) { buf.writeVarInt(msg.slot); buf.writeFloat(msg.charge); buf.writeVarInt(msg.seq); }
+        public static CastSkillPacket decode(FriendlyByteBuf buf) { return new CastSkillPacket(buf.readVarInt(), buf.readFloat(), buf.readVarInt()); }
 
         public static void handle(CastSkillPacket msg, Supplier<NetworkEvent.Context> ctx) {
             ctx.get().enqueueWork(() -> {
                 ServerPlayer player = ctx.get().getSender();
                 if (player == null) return;
+                if (!acceptSeq(player, msg.seq)) { ctx.get().setPacketHandled(true); return; }
                 long now = player.level().getGameTime();
                 CelestialSkyAbilityCapability cap = ServerAbilityData.get(player);
                 Skill s = cap.equippedAt(msg.slot);
@@ -100,15 +118,18 @@ public class Network {
     // ===== 客户端 → 服务端：循环切换斗技槽 =====
     public static class SwitchPacket {
         public final int step;
+        public final int seq;
 
-        public SwitchPacket(int step) { this.step = step; }
-        public static void encode(SwitchPacket msg, FriendlyByteBuf buf) { buf.writeVarInt(msg.step); }
-        public static SwitchPacket decode(FriendlyByteBuf buf) { return new SwitchPacket(buf.readVarInt()); }
+        public SwitchPacket(int step) { this(step, ClientAbilityData.nextSeq()); }
+        public SwitchPacket(int step, int seq) { this.step = step; this.seq = seq; }
+        public static void encode(SwitchPacket msg, FriendlyByteBuf buf) { buf.writeVarInt(msg.step); buf.writeVarInt(msg.seq); }
+        public static SwitchPacket decode(FriendlyByteBuf buf) { return new SwitchPacket(buf.readVarInt(), buf.readVarInt()); }
 
         public static void handle(SwitchPacket msg, Supplier<NetworkEvent.Context> ctx) {
             ctx.get().enqueueWork(() -> {
                 ServerPlayer player = ctx.get().getSender();
                 if (player == null) return;
+                if (!acceptSeq(player, msg.seq)) { ctx.get().setPacketHandled(true); return; }
                 // 客户端本地直接改选中槽位，这里只做一次状态回执同步
                 syncTo(player);
             });
@@ -120,15 +141,18 @@ public class Network {
     public static class EquipPacket {
         public final int slot;
         public final String skillKey;
+        public final int seq;
 
-        public EquipPacket(int slot, String skillKey) { this.slot = slot; this.skillKey = skillKey == null ? "" : skillKey; }
-        public static void encode(EquipPacket msg, FriendlyByteBuf buf) { buf.writeVarInt(msg.slot); buf.writeUtf(msg.skillKey); }
-        public static EquipPacket decode(FriendlyByteBuf buf) { return new EquipPacket(buf.readVarInt(), buf.readUtf()); }
+        public EquipPacket(int slot, String skillKey) { this(slot, skillKey, ClientAbilityData.nextSeq()); }
+        public EquipPacket(int slot, String skillKey, int seq) { this.slot = slot; this.skillKey = skillKey == null ? "" : skillKey; this.seq = seq; }
+        public static void encode(EquipPacket msg, FriendlyByteBuf buf) { buf.writeVarInt(msg.slot); buf.writeUtf(msg.skillKey); buf.writeVarInt(msg.seq); }
+        public static EquipPacket decode(FriendlyByteBuf buf) { return new EquipPacket(buf.readVarInt(), buf.readUtf(), buf.readVarInt()); }
 
         public static void handle(EquipPacket msg, Supplier<NetworkEvent.Context> ctx) {
             ctx.get().enqueueWork(() -> {
                 ServerPlayer player = ctx.get().getSender();
                 if (player == null) return;
+                if (!acceptSeq(player, msg.seq)) { ctx.get().setPacketHandled(true); return; }
                 ServerAbilityData.get(player).equip(msg.slot, msg.skillKey.isEmpty() ? null : msg.skillKey);
                 ServerAbilityData.save(player);
                 syncTo(player);
@@ -137,20 +161,36 @@ public class Network {
         }
     }
 
-    // ===== 客户端 → 服务端：切换到某门被动功法（空串 = 清空） =====
+    // ===== 客户端 → 服务端：学/卸一门功法（最多 10 门，全部同时生效，不分主副） =====
     public static class TogglePassivePacket {
         public final String skillKey;
+        public final int seq;
 
-        public TogglePassivePacket(String skillKey) { this.skillKey = skillKey == null ? "" : skillKey; }
-        public static void encode(TogglePassivePacket msg, FriendlyByteBuf buf) { buf.writeUtf(msg.skillKey); }
-        public static TogglePassivePacket decode(FriendlyByteBuf buf) { return new TogglePassivePacket(buf.readUtf()); }
+        public TogglePassivePacket(String skillKey) { this(skillKey, ClientAbilityData.nextSeq()); }
+        public TogglePassivePacket(String skillKey, int seq) { this.skillKey = skillKey == null ? "" : skillKey; this.seq = seq; }
+        public static void encode(TogglePassivePacket msg, FriendlyByteBuf buf) { buf.writeUtf(msg.skillKey); buf.writeVarInt(msg.seq); }
+        public static TogglePassivePacket decode(FriendlyByteBuf buf) { return new TogglePassivePacket(buf.readUtf(), buf.readVarInt()); }
 
         public static void handle(TogglePassivePacket msg, Supplier<NetworkEvent.Context> ctx) {
             ctx.get().enqueueWork(() -> {
                 ServerPlayer player = ctx.get().getSender();
                 if (player == null) return;
+                if (!acceptSeq(player, msg.seq)) { ctx.get().setPacketHandled(true); return; }
                 CelestialSkyAbilityCapability cap = ServerAbilityData.get(player);
-                cap.setActivePassive(msg.skillKey.isEmpty() ? null : msg.skillKey);
+                Skill s = Skills.get(msg.skillKey);
+                if (s != null && s.isPassive() && cap.has(s)) {
+                    cap.learnedPassives.remove(s.key);
+                    cap.learned.remove(s.key);
+                    player.displayClientMessage(net.minecraft.network.chat.Component.literal("§7已卸下功法 " + s.displayName), true);
+                } else if (s != null && s.isPassive() && !cap.has(s)) {
+                    if (cap.learn(s)) {
+                        player.displayClientMessage(net.minecraft.network.chat.Component.literal("§b功法已修：" + s.displayName
+                                + " §7(" + cap.learnedPassives.size() + "/" + CelestialSkyAbilityCapability.MAX_PASSIVE + ")"), true);
+                    } else {
+                        player.displayClientMessage(net.minecraft.network.chat.Component.literal("§c功法已满 "
+                                + CelestialSkyAbilityCapability.MAX_PASSIVE + " 门，先卸一门再修"), true);
+                    }
+                }
                 cap.refreshMaxChi();
                 ServerAbilityData.save(player);
                 syncTo(player);
@@ -161,35 +201,18 @@ public class Network {
 
     // ===== 客户端 → 服务端：突破修炼（满斗气消耗后晋升一小阶段） =====
     public static class BreakthroughPacket {
-        public static void encode(BreakthroughPacket msg, FriendlyByteBuf buf) {}
-        public static BreakthroughPacket decode(FriendlyByteBuf buf) { return new BreakthroughPacket(); }
+        public final int seq;
+        public BreakthroughPacket() { this(ClientAbilityData.nextSeq()); }
+        public BreakthroughPacket(int seq) { this.seq = seq; }
+        public static void encode(BreakthroughPacket msg, FriendlyByteBuf buf) { buf.writeVarInt(msg.seq); }
+        public static BreakthroughPacket decode(FriendlyByteBuf buf) { return new BreakthroughPacket(buf.readVarInt()); }
 
         public static void handle(BreakthroughPacket msg, Supplier<NetworkEvent.Context> ctx) {
             ctx.get().enqueueWork(() -> {
                 ServerPlayer player = ctx.get().getSender();
                 if (player == null) return;
-                CelestialSkyAbilityCapability cap = ServerAbilityData.get(player);
-                if (cap.chi < cap.maxChi) {
-                    player.displayClientMessage(net.minecraft.network.chat.Component.literal("§c斗气不足，无法突破"), true);
-                    return;
-                }
-                // 修行路线（2026-12-31）：选定属性后，突破需消耗一枚同属性元丹
-                if (cap.identityChosen && cap.cultivationAttr != com.celestial_sky.battle.registry.Attr.NONE) {
-                    var pill = com.celestial_sky.battle.registry.ModItems.PILLS.get(cap.cultivationAttr);
-                    if (pill != null && !consumePill(player, pill.get())) {
-                        long left = connectPillCount(player, pill.get());
-                        player.displayClientMessage(net.minecraft.network.chat.Component.literal(
-                                "§c突破需要一枚 " + cap.cultivationAttr.title() + "元丹（背包里有 " + left + " 枚）"), true);
-                        return;
-                    }
-                }
-                if (cap.advanceStage()) {
-                    cap.chi = 0f;
-                    player.displayClientMessage(net.minecraft.network.chat.Component.literal("§b突破成功！当前境界：§e" + cap.realmName()), false);
-                } else {
-                    player.displayClientMessage(net.minecraft.network.chat.Component.literal("§6已达斗帝，无法再突破"), true);
-                }
-                ServerAbilityData.save(player);
+                if (!acceptSeq(player, msg.seq)) { ctx.get().setPacketHandled(true); return; }
+                ServerAbilityData.breakthrough(player);
                 syncTo(player);
             });
             ctx.get().setPacketHandled(true);
@@ -214,13 +237,17 @@ public class Network {
 
     // ===== 客户端 → 服务端：切换入定（需先打坐） =====
     public static class ToggleMeditatePacket {
-        public static void encode(ToggleMeditatePacket msg, FriendlyByteBuf buf) {}
-        public static ToggleMeditatePacket decode(FriendlyByteBuf buf) { return new ToggleMeditatePacket(); }
+        public final int seq;
+        public ToggleMeditatePacket() { this(ClientAbilityData.nextSeq()); }
+        public ToggleMeditatePacket(int seq) { this.seq = seq; }
+        public static void encode(ToggleMeditatePacket msg, FriendlyByteBuf buf) { buf.writeVarInt(msg.seq); }
+        public static ToggleMeditatePacket decode(FriendlyByteBuf buf) { return new ToggleMeditatePacket(buf.readVarInt()); }
 
         public static void handle(ToggleMeditatePacket msg, Supplier<NetworkEvent.Context> ctx) {
             ctx.get().enqueueWork(() -> {
                 ServerPlayer player = ctx.get().getSender();
                 if (player == null) return;
+                if (!acceptSeq(player, msg.seq)) { ctx.get().setPacketHandled(true); return; }
                 CelestialSkyAbilityCapability cap = ServerAbilityData.get(player);
                 if (!cap.sitting) {
                     player.displayClientMessage(net.minecraft.network.chat.Component.literal("§c需先在蒲团上打坐才能入定"), true);
@@ -239,15 +266,20 @@ public class Network {
     // ===== 客户端 → 服务端：确认身份（身份罗盘） =====
     public static class IdentityPacket {
         public final String gender, origin, talent, attr;
+        public final int seq;
         public IdentityPacket(String gender, String origin, String talent, String attr) {
-            this.gender = gender; this.origin = origin; this.talent = talent; this.attr = attr;
+            this(gender, origin, talent, attr, ClientAbilityData.nextSeq());
         }
-        public static void encode(IdentityPacket m, FriendlyByteBuf b) { b.writeUtf(m.gender); b.writeUtf(m.origin); b.writeUtf(m.talent); b.writeUtf(m.attr); }
-        public static IdentityPacket decode(FriendlyByteBuf b) { return new IdentityPacket(b.readUtf(), b.readUtf(), b.readUtf(), b.readUtf()); }
+        public IdentityPacket(String gender, String origin, String talent, String attr, int seq) {
+            this.gender = gender; this.origin = origin; this.talent = talent; this.attr = attr; this.seq = seq;
+        }
+        public static void encode(IdentityPacket m, FriendlyByteBuf b) { b.writeUtf(m.gender); b.writeUtf(m.origin); b.writeUtf(m.talent); b.writeUtf(m.attr); b.writeVarInt(m.seq); }
+        public static IdentityPacket decode(FriendlyByteBuf b) { return new IdentityPacket(b.readUtf(), b.readUtf(), b.readUtf(), b.readUtf(), b.readVarInt()); }
         public static void handle(IdentityPacket msg, Supplier<NetworkEvent.Context> ctx) {
             ctx.get().enqueueWork(() -> {
                 ServerPlayer p = ctx.get().getSender();
                 if (p == null) return;
+                if (!acceptSeq(p, msg.seq)) { ctx.get().setPacketHandled(true); return; }
                 var cap = ServerAbilityData.get(p);
                 if (cap.identityChosen) {
                     p.displayClientMessage(net.minecraft.network.chat.Component.literal("§c身份已确定，无法更改"), true);
@@ -277,12 +309,16 @@ public class Network {
 
     // ===== 客户端 → 服务端：消耗魂力强化斗气（魂修） =====
     public static class SoulPacket {
-        public static void encode(SoulPacket m, FriendlyByteBuf b) {}
-        public static SoulPacket decode(FriendlyByteBuf b) { return new SoulPacket(); }
+        public final int seq;
+        public SoulPacket() { this(ClientAbilityData.nextSeq()); }
+        public SoulPacket(int seq) { this.seq = seq; }
+        public static void encode(SoulPacket m, FriendlyByteBuf b) { b.writeVarInt(m.seq); }
+        public static SoulPacket decode(FriendlyByteBuf b) { return new SoulPacket(b.readVarInt()); }
         public static void handle(SoulPacket m, Supplier<NetworkEvent.Context> ctx) {
             ctx.get().enqueueWork(() -> {
                 ServerPlayer p = ctx.get().getSender();
                 if (p == null) return;
+                if (!acceptSeq(p, m.seq)) { ctx.get().setPacketHandled(true); return; }
                 var cap = ServerAbilityData.get(p);
                 if (cap.soulPower < 1f) {
                     p.displayClientMessage(net.minecraft.network.chat.Component.literal("§c魂力不足，先去击杀灵兽或敌人攥取魂魄"), true);
@@ -302,12 +338,16 @@ public class Network {
 
     // ===== 客户端 → 服务端：宗门派遣 NPC 下副本 =====
     public static class SectMissionPacket {
-        public static void encode(SectMissionPacket m, FriendlyByteBuf b) {}
-        public static SectMissionPacket decode(FriendlyByteBuf b) { return new SectMissionPacket(); }
+        public final int seq;
+        public SectMissionPacket() { this(ClientAbilityData.nextSeq()); }
+        public SectMissionPacket(int seq) { this.seq = seq; }
+        public static void encode(SectMissionPacket m, FriendlyByteBuf b) { b.writeVarInt(m.seq); }
+        public static SectMissionPacket decode(FriendlyByteBuf b) { return new SectMissionPacket(b.readVarInt()); }
         public static void handle(SectMissionPacket m, Supplier<NetworkEvent.Context> ctx) {
             ctx.get().enqueueWork(() -> {
                 ServerPlayer p = ctx.get().getSender();
                 if (p == null) return;
+                if (!acceptSeq(p, m.seq)) { ctx.get().setPacketHandled(true); return; }
                 com.celestial_sky.battle.ability.SectMission.run(p);
             });
             ctx.get().setPacketHandled(true);

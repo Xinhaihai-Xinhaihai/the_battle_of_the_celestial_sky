@@ -1,6 +1,7 @@
 package com.celestial_sky.battle.events;
 
 import com.celestial_sky.battle.ability.ServerAbilityData;
+import com.celestial_sky.battle.blocks.CushionBlock;
 import com.celestial_sky.battle.network.Network;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -14,6 +15,24 @@ public class ServerEvents {
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            Network.clearSeq(player);
+            Network.syncTo(player);
+        }
+    }
+
+    /** 重生/换维度后主动重推一次完整数据，避免面板显示旧值（2026-12-31） */
+    @SubscribeEvent
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            Network.clearSeq(player);
+            Network.syncTo(player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            Network.clearSeq(player);
             Network.syncTo(player);
         }
     }
@@ -58,6 +77,7 @@ public class ServerEvents {
     public static void onTick(net.minecraftforge.event.TickEvent.PlayerTickEvent event) {
         if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
         if (!(event.player instanceof ServerPlayer player)) return;
+        if (player.level().isClientSide) return; // 斗气回复等状态推进只在服务端做
         if (player.level().isClientSide) return;
         var cap = ServerAbilityData.get(player);
 
@@ -69,9 +89,11 @@ public class ServerEvents {
                 // 离开原位自动起身
                 cap.sitting = false;
                 cap.meditating = false;
+                player.setPose(net.minecraft.world.entity.Pose.STANDING);
             } else {
                 // 锁位：钉在蒲团中心顶面，速度清零、取消摔落
-                player.setPos(cap.sitX + 0.5, cap.sitY + 0.35, cap.sitZ + 0.5);
+                player.setPos(cap.sitX + 0.5, cap.sitY + CushionBlock.SIT_HEIGHT, cap.sitZ + 0.5);
+                player.setPose(net.minecraft.world.entity.Pose.SITTING);
                 player.setDeltaMovement(0, 0, 0);
                 player.fallDistance = 0f;
             }
@@ -95,9 +117,15 @@ public class ServerEvents {
             cap.lifespanDamageTimer = 0;
         }
 
-        float regen = cap.chiRegenPerTick();
-        if (regen > 0 && cap.chi < cap.maxChi) {
-            cap.chi = Math.min(cap.maxChi, cap.chi + regen);
+        // 斗气回复：每 20 tick 结算一次（攒够一次回），客户端只收同步结果
+        if (cap.chi < cap.maxChi) {
+            cap.chiRegenAccum += cap.chiRegenPerTick() * 20f;
+            if (player.tickCount % 20 == 0) {
+                cap.chi = Math.min(cap.maxChi, cap.chi + cap.chiRegenAccum);
+                cap.chiRegenAccum = 0f;
+            }
+        } else {
+            cap.chiRegenAccum = 0f;
         }
     }
 }

@@ -44,7 +44,8 @@ public class AbilityConfigScreen extends Screen {
     private static final int ROW_H = 24;
     private int panelX, panelY, panelW, panelH;
     private int page = 1;
-    private static final int SLOTS_PER_PAGE = 4;
+    /** 斗技槽每页显示 16 个（56 槽分 4 页），滚轮/翻页键切换 */
+    private static final int SLOTS_PER_PAGE = 16;
     private int listX, listW;
     private int rightX, rightW;
     private int listTop, listBottom;
@@ -56,8 +57,8 @@ public class AbilityConfigScreen extends Screen {
 
     @Override
     protected void init() {
-        panelW = Math.min(480, this.width - 40);
-        panelH = Math.min(270, this.height - 40);
+        panelW = Math.min(520, this.width - 30);
+        panelH = Math.min(300, this.height - 30);
         panelX = (this.width - panelW) / 2;
         panelY = (this.height - panelH) / 2;
 
@@ -105,6 +106,16 @@ public class AbilityConfigScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal(ClientAbilityData.CAP.meditating ? "§d退出入定" : "§d入定"), b ->
                 Network.channel.sendToServer(new Network.ToggleMeditatePacket()))
                 .bounds(rightX + 48, panelY + 5, 52, 14).build());
+
+        // 身份信息按钮
+        addRenderableWidget(Button.builder(Component.literal("§6身份"), b -> {
+                    var cap = ClientAbilityData.CAP;
+                    var msg = cap.identityChosen
+                            ? "§e" + cap.identityGender + " · " + cap.identityOrigin + " · " + cap.identityTalent + " · " + cap.cultivationAttr.title() + "系"
+                            : "§c尚未使用身份罗盘";
+                    if (this.minecraft != null && this.minecraft.player != null)
+                        this.minecraft.player.displayClientMessage(Component.literal(msg), true);
+                }).bounds(panelX + 8, panelY + panelH - 18, 40, 14).build());
 
         // 关闭
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose())
@@ -185,7 +196,8 @@ public class AbilityConfigScreen extends Screen {
             gg.fill(listX + 2, ry + 3, listX + 6, ry + ROW_H - 6, s.attr.color());
             if (learned) com.celestial_sky.battle.client.SkillIcons.draw(gg, s, listX + 7, ry + 1, ROW_H - 4);
             gg.drawString(this.font, (learned ? "§f" : "§8") + s.displayName, listX + 7 + ROW_H, ry + 2, 0xFFFFFF, false);
-            String sub = "§7" + s.attr.title() + "·" + s.rank.title() + (s.isPassive() ? "" : "  §8" + (int) s.cooldownSeconds + "s");
+            String sub = "§7" + s.attr.title() + "·" + s.rank.title()
+                    + (s.isPassive() ? (ClientAbilityData.CAP.learnedPassives.contains(s.key) ? " §a已修" : "") : "  §8" + (int) s.cooldownSeconds + "s");
             gg.drawString(this.font, sub, listX + 7 + ROW_H, ry + 11, 0xFF999999, false);
         }
         gg.disableScissor();
@@ -199,37 +211,40 @@ public class AbilityConfigScreen extends Screen {
         Skill selSkill = (selected >= 0 && selected < shown.size()) ? shown.get(selected) : null;
 
         if (tab == 0) {
-            // ===== 右栏：斗技槽（2 列 × 4 行，共 8 槽） =====
-            gg.drawString(this.font, "§l斗技槽", rightX, slotTop - 10, 0xFFFFFF, true);
-            for (int i = 0; i < CelestialSkyAbilityCapability.SLOTS; i++) {
-                int col = i / 4, row = i % 4;
-                int sx = rightX + col * (rightW / 2);
-                int sy = slotTop + row * 22;
-                int sw = rightW / 2 - 3;
+            // ===== 右栏：斗技槽（4 列 × 4 行，一页 16 槽，共 56 槽） =====
+            int totalPages = (CelestialSkyAbilityCapability.SLOTS + SLOTS_PER_PAGE - 1) / SLOTS_PER_PAGE;
+            page = net.minecraft.util.Mth.clamp(page, 1, totalPages);
+            gg.drawString(this.font, "§l斗技槽 §7(" + page + "/" + totalPages + ")", rightX, slotTop - 10, 0xFFFFFF, true);
+            int sw = rightW / 4 - 3;
+            for (int k = 0; k < SLOTS_PER_PAGE; k++) {
+                int i = (page - 1) * SLOTS_PER_PAGE + k;
+                if (i >= CelestialSkyAbilityCapability.SLOTS) break;
+                int col = k % 4, row = k / 4;
+                int sx = rightX + col * (rightW / 4);
+                int sy = slotTop + row * 20;
                 Skill eq = ClientAbilityData.CAP.equippedAt(i);
-                gg.fill(sx, sy, sx + sw, sy + 20, 0xFF101018);
-                gg.renderOutline(sx, sy, sw, 20, eq != null ? eq.attr.color() : 0xFF555566);
+                boolean cur = i == ClientAbilityData.selectedSlot;
+                gg.fill(sx, sy, sx + sw, sy + 18, cur ? 0xFF23323F : 0xFF101018);
+                gg.renderOutline(sx, sy, sw, 18, cur ? 0xFFFFD24A : (eq != null ? eq.attr.color() : 0xFF555566));
                 String label = (i + 1) + " " + (eq == null ? "空" : eq.displayName);
-                gg.drawString(this.font, label, sx + 4, sy + 6, eq == null ? 0xFF777777 : eq.attr.color(), false);
+                gg.drawString(this.font, label, sx + 3, sy + 5, eq == null ? 0xFF777777 : eq.attr.color(), false);
             }
         } else {
-            // ===== 右栏：当前功法卡 =====
-            Skill cur = ClientAbilityData.CAP.activePassiveSkill();
-            gg.drawString(this.font, "§l当前功法", rightX, slotTop - 10, 0xFFFFFF, true);
-            gg.fill(rightX, slotTop, rightX + rightW - 4, 34, 0xFF101018);
-            gg.renderOutline(rightX, slotTop, rightW - 4, 34, cur != null ? cur.attr.color() : 0xFF555566);
-            if (cur != null) {
-                gg.drawString(this.font, cur.displayName, rightX + 6, slotTop + 5, cur.attr.color(), false);
-                gg.drawString(this.font, "§7" + cur.rank.title(), rightX + 6, slotTop + 16, 0xFFAAAAAA, false);
-                if (selSkill != null && selSkill.isPassive() && ClientAbilityData.CAP.has(selSkill) && !selSkill.key.equals(cur.key)) {
-                    gg.drawString(this.font, "§a点击此处切换修炼", rightX + 6, slotTop + 25, 0xFF88FF88, false);
-                }
-            } else {
-                gg.drawString(this.font, "§7未修炼", rightX + 6, slotTop + 13, 0xFF888888, false);
+            // ===== 右栏：已修功法（最多 10 门，全部同时生效，不分主副） =====
+            var learned = ClientAbilityData.CAP.learnedPassiveSkills();
+            gg.drawString(this.font, "§l已修功法 §7(" + learned.size() + "/" + CelestialSkyAbilityCapability.MAX_PASSIVE + ")",
+                    rightX, slotTop - 10, 0xFFFFFF, true);
+            int dy = slotTop;
+            for (Skill ls : learned) {
+                gg.fill(rightX, dy, rightX + rightW - 4, 18, 0xFF101018);
+                gg.renderOutline(rightX, dy, rightW - 4, 18, ls.attr.color());
+                gg.drawString(this.font, ls.displayName, rightX + 6, dy + 4, ls.attr.color(), false);
+                dy += 20;
             }
+            if (learned.isEmpty()) gg.drawString(this.font, "§7还没有修习功法", rightX + 6, slotTop + 6, 0xFF888888, false);
             // 功法说明
-            int dy = slotTop + 44;
-            if (selSkill != null) {
+            dy = slotTop + 4 * 20 + 4;
+            if (selSkill != null && selSkill.isPassive()) {
                 gg.drawString(this.font, "§6" + selSkill.displayName, rightX, dy, 0xFFFFFF, false);
                 gg.drawString(this.font, "§7" + selSkill.description, rightX, dy + 12, 0xFFAAAAAA, false);
             }
@@ -237,8 +252,9 @@ public class AbilityConfigScreen extends Screen {
 
         // 底部提示
         String hint;
-        if (selSkill == null) hint = tab == 0 ? "§7左侧点选斗技 → 点右侧槽位装配" : "§7左侧点选功法 → 点右侧卡片切换修炼";
-        else if (selSkill.isPassive()) hint = ClientAbilityData.CAP.has(selSkill) ? "§7点击右侧「当前功法」卡切换修炼" : "§8未学会（用卷轴学）";
+        if (selSkill == null) hint = tab == 0 ? "§7左侧点选斗技 → 点右侧槽位装配（滚轮翻页）" : "§7左侧点选功法 → 点右侧已修列表修习/卸下";
+        else if (selSkill.isPassive()) hint = ClientAbilityData.CAP.has(selSkill)
+                ? "§7点右侧已修列表可卸下（功法最多 " + CelestialSkyAbilityCapability.MAX_PASSIVE + " 门）" : "§8未学会（用卷轴学）";
         else hint = "§7点右侧斗技槽装配";
         gg.drawString(this.font, hint, listX, panelY + panelH - 14, 0xFFAAAAAA, false);
 
@@ -257,17 +273,21 @@ public class AbilityConfigScreen extends Screen {
                     return true;
                 }
             }
-            if (tab == 0 && mx >= rightX && mx < rightX + rightW && my >= slotTop && my < slotTop + 4 * 22) {
-                int col = (mx - rightX) >= rightW / 2 ? 1 : 0;
-                int row = (int) ((my - slotTop) / 22);
-                int slot = col * 4 + row;
+            if (tab == 0 && mx >= rightX && mx < rightX + rightW && my >= slotTop && my < slotTop + 4 * 20) {
+                int col = (int) ((mx - rightX) / (rightW / 4));
+                int row = (int) ((my - slotTop) / 20);
+                int slot = (page - 1) * SLOTS_PER_PAGE + row * 4 + col;
                 Skill sel = (selected >= 0 && selected < shown.size()) ? shown.get(selected) : null;
-                if (slot < CelestialSkyAbilityCapability.SLOTS && sel != null && !sel.isPassive() && ClientAbilityData.CAP.has(sel)) {
-                    Network.channel.sendToServer(new Network.EquipPacket(slot, sel.key));
+                if (slot < CelestialSkyAbilityCapability.SLOTS) {
+                    if (sel != null && !sel.isPassive() && ClientAbilityData.CAP.has(sel)) {
+                        Network.channel.sendToServer(new Network.EquipPacket(slot, sel.key));
+                    }
+                    // 点槽位即选中，V 轮盘会高亮这个槽
+                    ClientAbilityData.selectedSlot = slot;
                     return true;
                 }
             }
-            if (tab == 1 && mx >= rightX && mx <= rightX + rightW && my >= slotTop && my <= slotTop + 34) {
+            if (tab == 1 && mx >= rightX && mx <= rightX + rightW && my >= slotTop && my <= slotTop + 4 * 20) {
                 Skill sel = (selected >= 0 && selected < shown.size()) ? shown.get(selected) : null;
                 if (sel != null && sel.isPassive() && ClientAbilityData.CAP.has(sel)) {
                     Network.channel.sendToServer(new Network.TogglePassivePacket(sel.key));
@@ -282,6 +302,11 @@ public class AbilityConfigScreen extends Screen {
     public boolean mouseScrolled(double mx, double my, double delta) {
         if (mx >= listX && mx <= listX + listW) {
             scroll -= delta * ROW_H * 2;
+            return true;
+        }
+        if (tab == 0 && mx >= rightX) {
+            int totalPages = (CelestialSkyAbilityCapability.SLOTS + SLOTS_PER_PAGE - 1) / SLOTS_PER_PAGE;
+            page = (int) net.minecraft.util.Mth.clamp(page + (delta > 0 ? -1 : 1), 1, totalPages);
             return true;
         }
         return super.mouseScrolled(mx, my, delta);

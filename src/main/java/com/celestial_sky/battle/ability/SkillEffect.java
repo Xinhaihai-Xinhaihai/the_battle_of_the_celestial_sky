@@ -83,6 +83,18 @@ public class SkillEffect {
         TheBattleOfTheCelestialSky.LOGGER.debug("Cast skill {} by {}", skill.key, player.getName().getString());
     }
 
+    /** 判定：实体碰撞箱与攻击中心距离是否在半径内（按碰撞箱尺寸修正） */
+    private static boolean inRange(ServerPlayer player, LivingEntity living, double radius) {
+        double halfW = living.getBbWidth() * 0.5;
+        double halfH = living.getBbHeight() * 0.5;
+        double cx = living.getX(), cy = living.getY() + halfH, cz = living.getZ();
+        Vec3 center = player.getEyePosition().add(player.getLookAngle().scale(radius * 0.6));
+        double dx = Math.max(0, Math.abs(cx - center.x) - halfW);
+        double dy = Math.max(0, Math.abs(cy - center.y) - halfH);
+        double dz = Math.max(0, Math.abs(cz - center.z) - halfW);
+        return Math.sqrt(dx * dx + dy * dy + dz * dz) <= radius;
+    }
+
     /** 对前方范围内的活体目标造成伤害；纯被动功法不触发 */
     /** 属性专属光效：前方光柱 + 冲击环 */
     private static void spawnBurst(ServerLevel level, Attr attr, Vec3 pos, double boost) {
@@ -119,33 +131,21 @@ public class SkillEffect {
         AABB box = new AABB(center.x - RADIUS, center.y - RADIUS * 0.6, center.z - RADIUS,
                 center.x + RADIUS, center.y + RADIUS * 0.6, center.z + RADIUS);
 
-        // 基础伤害：技能威力 × 品阶倍率
-        double baseDamage = 4.0 * skill.power * skill.rank.powerMultiplier() * powerBoost;
-        // 境界加成：境界越高伤害越高（大境界 tier 0~10）
+        // 基础伤害：统一由 SkillDamageCalculator 计算
         CelestialSkyAbilityCapability cap = ServerAbilityData.get(player);
-        double realmBonus = 1.0 + cap.realm.tier * 0.15 + (cap.realmStage - 1) * 0.01;
+        double baseDamage = SkillDamageCalculator.baseDamage(skill, powerBoost);
+        double realmBonus = SkillDamageCalculator.realmBonus(cap);
 
         int hit = 0;
         for (Entity e : level.getEntities(player, box)) {
             if (!(e instanceof LivingEntity living)) continue;
+            if (living == player) continue;
+            if (living.isDeadOrDying()) continue;
             if (living instanceof Player p && p.isCreative()) continue;
+            // 半径按碰撞箱判定，避免“贴着怪却打不到”
+            if (!inRange(player, living, RADIUS)) continue;
             living.hurt(level.damageSources().playerAttack(player), (float) (baseDamage * realmBonus));
-            // 火属性附带点燃，冰/水附带减速，风属性附带击退
-            switch (skill.attr) {
-                case FIRE:
-                    living.setSecondsOnFire(3);
-                    break;
-                case ICE:
-                case WATER:
-                    living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 0), player);
-                    break;
-                case WIND:
-                    Vec3 push = living.position().subtract(player.position()).normalize().scale(0.8);
-                    living.setDeltaMovement(living.getDeltaMovement().add(push.x, 0.35, push.z));
-                    break;
-                default:
-                    break;
-            }
+            SkillDamageCalculator.onHit(living, player, skill.attr);
             hit++;
         }
         if (hit > 0) {

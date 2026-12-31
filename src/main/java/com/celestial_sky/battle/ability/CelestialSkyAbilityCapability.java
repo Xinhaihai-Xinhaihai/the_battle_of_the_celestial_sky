@@ -19,14 +19,18 @@ import java.util.Map;
  */
 public class CelestialSkyAbilityCapability {
 
-    /** 8 个斗技快捷槽（HUD 轮盘 8 槽） */
-    public static final int SLOTS = 8;
+    /** 斗技装配槽：56 个，只能装主动斗技（2026-12-31 心海海指定） */
+    public static final int SLOTS = 56;
+    /** 功法最多能学 10 门，不分主副、不分系（2026-12-31 心海海指定） */
+    public static final int MAX_PASSIVE = 10;
 
     /** 已学的技能 key */
     public List<String> learned = new ArrayList<>();
     /** 斗技槽：每个槽存一个技能 key，null 表示空 */
     public String[] equipped = new String[SLOTS];
-    /** 当前修炼的被动功法 key（同时只能修一门） */
+    /** 已学功法（最多 MAX_PASSIVE 门，全部同时生效，不分主副） */
+    public List<String> learnedPassives = new ArrayList<>();
+    /** 兼容旧字段：等于第一门已学功法，不再参与计算 */
     public String activePassive = null;
     /** 修炼境界：大境界 + 小阶段（1~10） */
     public Realm realm = Realm.DOU_ZHI_QI;
@@ -103,8 +107,18 @@ public class CelestialSkyAbilityCapability {
     public String sectSchool = "无";
     /** 魂力（魂修，击杀他人/灵兽攥取魂魄累积） */
     public float soulPower = 0f;
+    /** 斗气回复累积值（每 20 tick 结算一次） */
+    public transient float chiRegenAccum = 0f;
     /** 派遣历练的冷却计时 tick */
     public int sectMissionCooldown = 0;
+
+    /** 数据结构版本号：老存档读取时按此迁移 */
+    public static final int DATA_VERSION = 2;
+
+    private void migrate(int from) {
+        if (from >= DATA_VERSION) return;
+        // 1 -> 2：8 槽扩到 56 槽，其余字段兼容
+    }
 
     /** 冷却结束的世界时间（tick），key -> tick */
     public Map<String, Long> cooldownUntil = new HashMap<>();
@@ -138,10 +152,14 @@ public class CelestialSkyAbilityCapability {
     public boolean learn(Skill skill) {
         if (skill == null) return false;
         if (learned.contains(skill.key)) return false;
+        if (skill.isPassive() && learnedPassives.size() >= MAX_PASSIVE) return false;
         learned.add(skill.key);
-        if (skill.isPassive() && activePassive == null) activePassive = skill.key;
+        if (skill.isPassive()) learnedPassives.add(skill.key);
         return true;
     }
+
+    /** 还能不能再学这门功法 */
+    public boolean canLearnPassive() { return learnedPassives.size() < MAX_PASSIVE; }
 
     public boolean has(String key) { return key != null && learned.contains(key); }
     public boolean has(Skill skill) { return skill != null && learned.contains(skill.key); }
@@ -152,6 +170,8 @@ public class CelestialSkyAbilityCapability {
         Skill s = Skills.get(key);
         if (s == null) { equipped[slot] = null; return true; }
         if (s.isPassive() || !has(s)) return false;
+        // 同一门斗技只能装一个槽，防止重复
+        for (int i = 0; i < SLOTS; i++) if (key.equals(equipped[i])) equipped[i] = null;
         equipped[slot] = key;
         return true;
     }
@@ -161,40 +181,34 @@ public class CelestialSkyAbilityCapability {
         return Skills.get(equipped[slot]);
     }
 
-    /** 修炼/切换功法（焚决与其它功法不可共存，切换即覆盖） */
+    /** 兼容旧接口：直接学一门功法（受 10 门上限约束） */
     public boolean setActivePassive(String key) {
         Skill s = Skills.get(key);
-        if (s == null) { activePassive = null; return true; }
+        if (s == null) return true;
         if (!s.isPassive() || !has(s)) return false;
-        activePassive = key;
         return true;
     }
 
-    public Skill activePassiveSkill() { return Skills.get(activePassive); }
-
-    /** 切换修炼功法：按已学功法顺序循环，返回切换后的功法 */
-    public Skill cyclePassive(int step) {
-        List<Skill> passives = new ArrayList<>();
-        for (String k : learned) {
+    /** 所有已学功法同时生效 */
+    public List<Skill> learnedPassiveSkills() {
+        List<Skill> out = new ArrayList<>();
+        for (String k : learnedPassives) {
             Skill s = Skills.get(k);
-            if (s != null && s.isPassive()) passives.add(s);
+            if (s != null) out.add(s);
         }
-        if (passives.isEmpty()) return null;
-        int idx = 0;
-        for (int i = 0; i < passives.size(); i++) {
-            if (passives.get(i).key.equals(activePassive)) { idx = i; break; }
-        }
-        idx = Math.floorMod(idx + step, passives.size());
-        activePassive = passives.get(idx).key;
-        return passives.get(idx);
+        return out;
+    }
+
+    public Skill activePassiveSkill() {
+        List<Skill> ps = learnedPassiveSkills();
+        return ps.isEmpty() ? null : ps.get(0);
     }
 
     // ===== 数值计算（含被动功法加成） =====
 
     public double cost(Skill skill) {
         double c = skill.chiCost * skill.rank.costMultiplier();
-        Skill p = activePassiveSkill();
-        if (p != null) {
+        for (Skill p : learnedPassiveSkills()) {
             if ("rou_shui_jue".equals(p.key)) c *= 0.85;   // 柔水诀：斗气消耗降低
             if ("wu_ding_jue".equals(p.key)) c *= 0.95;    // 无定诀：均衡，微降
         }
@@ -203,15 +217,14 @@ public class CelestialSkyAbilityCapability {
 
     public double cooldownSeconds(Skill skill) {
         double cd = skill.cooldownSeconds;
-        Skill p = activePassiveSkill();
-        if (p != null && "yu_feng_jue".equals(p.key) && skill.attr == Attr.WIND) cd *= 0.9; // 御风诀
+        for (Skill p : learnedPassiveSkills())
+            if ("yu_feng_jue".equals(p.key) && skill.attr == Attr.WIND) cd *= 0.9; // 御风诀
         return cd;
     }
 
     public double damageMultiplier(Skill skill) {
         double m = skill.power * skill.rank.powerMultiplier();
-        Skill p = activePassiveSkill();
-        if (p != null) {
+        for (Skill p : learnedPassiveSkills()) {
             switch (p.key) {
                 case "fen_jue":      // 焚决：火系小幅提升
                     if (skill.attr == Attr.FIRE) m *= 1.15;
@@ -229,8 +242,8 @@ public class CelestialSkyAbilityCapability {
     /** 无定诀提升斗气上限；魂修积攒的魂力额外加成斗气上限 */
     public void refreshMaxChi() {
         float base = 100f + soulPower * 0.5f;
-        Skill p = activePassiveSkill();
-        if (p != null && "wu_ding_jue".equals(p.key)) base = 120f;
+        for (Skill p : learnedPassiveSkills())
+            if ("wu_ding_jue".equals(p.key)) base += 20f;
         maxChi = base;
         if (chi > maxChi) chi = maxChi;
     }
@@ -238,9 +251,8 @@ public class CelestialSkyAbilityCapability {
     /** 每 tick 斗气回复量 */
     public float chiRegenPerTick() {
         float regen = 0.35f * (1f + soulPower * 0.01f);
-        Skill p = activePassiveSkill();
         regen *= cultivationMultiplier();
-        if (p != null) {
+        for (Skill p : learnedPassiveSkills()) {
             switch (p.key) {
                 case "li_chen_jue": regen *= 1.20f; break; // 离尘诀
                 case "wu_ding_jue": regen *= 1.25f; break; // 无定诀
@@ -288,6 +300,10 @@ public class CelestialSkyAbilityCapability {
         for (int i = 0; i < SLOTS; i++) eq.add(StringTag.valueOf(equipped[i] == null ? "" : equipped[i]));
         tag.put("Equipped", eq);
         tag.putString("ActivePassive", activePassive == null ? "" : activePassive);
+        tag.putInt("DataVersion", DATA_VERSION);
+        ListTag lp = new ListTag();
+        for (String k : learnedPassives) lp.add(StringTag.valueOf(k));
+        tag.put("LearnedPassives", lp);
         tag.putString("Realm", realm.name());
         tag.putInt("RealmStage", realmStage);
         tag.putFloat("Chi", chi);
@@ -325,6 +341,17 @@ public class CelestialSkyAbilityCapability {
         }
         String ap = tag.getString("ActivePassive");
         activePassive = ap.isEmpty() ? null : ap;
+        learnedPassives.clear();
+        ListTag lp = tag.getList("LearnedPassives", 8);
+        for (int i = 0; i < lp.size(); i++) learnedPassives.add(lp.getString(i));
+        if (learnedPassives.isEmpty()) {
+            // 旧存档迁移：所有已学功法直接全部生效（上限内）
+            for (String k : learned) {
+                Skill s = Skills.get(k);
+                if (s != null && s.isPassive() && learnedPassives.size() < MAX_PASSIVE) learnedPassives.add(k);
+            }
+        }
+        migrate(tag.getInt("DataVersion"));
         try {
             realm = Realm.valueOf(tag.getString("Realm"));
         } catch (Exception e) {

@@ -19,12 +19,26 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /** 蒲团方块：放下后可右键坐上去打坐，斗气回复 ×3；打坐中可在面板入定 */
 public class CushionBlock extends Block {
     private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 6, 15);
+    /** 打坐时玩家脚底高度：蒲团顶面略上一点 */
+    public static final double SIT_HEIGHT = 0.5;
 
     public CushionBlock(Properties props) { super(props); }
 
     @Override
     public VoxelShape getShape(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, CollisionContext ctx) {
         return SHAPE;
+    }
+
+    /** 蒲团不挡人：玩家能踩上去也不会被挤出，打坐时由服务端锁位 */
+    @Override
+    public VoxelShape getCollisionShape(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, CollisionContext ctx) {
+        return net.minecraft.world.phys.shapes.Shapes.empty();
+    }
+
+    /** 右键判定区域放大一点，避免点到边缘没反应 */
+    @Override
+    public VoxelShape getInteractionShape(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+        return Block.box(0, 0, 0, 16, 9, 16);
     }
 
     @Override
@@ -35,6 +49,7 @@ public class CushionBlock extends Block {
         if (cap.sitting) {
             cap.sitting = false;
             cap.meditating = false;
+            sp.setPose(net.minecraft.world.entity.Pose.STANDING);
             sp.displayClientMessage(Component.literal("§7已起身"), true);
         } else {
             cap.sitting = true;
@@ -42,9 +57,11 @@ public class CushionBlock extends Block {
             cap.sitX = pos.getX();
             cap.sitY = pos.getY();
             cap.sitZ = pos.getZ();
-            // 坐到蒲团上：把玩家位置挪到蒲团中心上方
-            sp.setPos(pos.getX() + 0.5, pos.getY() + 0.35, pos.getZ() + 0.5);
+            // 坐到蒲团上：落在蒲团顶面（碰撞箱已去掉，不会再被挤出）
+            sp.setPos(pos.getX() + 0.5, pos.getY() + SIT_HEIGHT, pos.getZ() + 0.5);
             sp.setDeltaMovement(0, 0, 0);
+            sp.fallDistance = 0f;
+            sp.setPose(net.minecraft.world.entity.Pose.SITTING);
             sp.displayClientMessage(Component.literal("§b盘膝打坐，斗气回复 ×3（走动自动起身）"), true);
         }
         ServerAbilityData.save(sp);

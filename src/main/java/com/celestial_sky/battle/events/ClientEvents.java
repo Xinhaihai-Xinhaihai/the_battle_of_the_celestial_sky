@@ -33,6 +33,11 @@ public class ClientEvents {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.screen != null) {
+            // 打开其他界面时若轮盘还开着，恢复鼠标抓取
+            if (ClientAbilityData.wheelOpen) {
+                ClientAbilityData.wheelOpen = false;
+                ClientAbilityData.grabMouseAfterWheel(mc);
+            }
             while (KeyMappings.CAST.consumeClick()) {}
             while (KeyMappings.SWITCH.consumeClick()) {}
             while (KeyMappings.PANEL.consumeClick()) {}
@@ -41,6 +46,11 @@ public class ClientEvents {
         }
 
         // R：释放当前选中的斗技；蓄力斗技需按住 R 蓄力，松开发射（蓄力越久威力越大）
+        if (!ClientAbilityData.identityReady()) {
+            while (KeyMappings.CAST.consumeClick()) {}
+            while (KeyMappings.MEDITATE.consumeClick()) {}
+            return;
+        }
         var sel = ClientAbilityData.CAP.equippedAt(ClientAbilityData.selectedSlot);
         boolean chargeSkill = sel != null && sel.isCharging();
         if (chargeSkill && KeyMappings.CAST.isDown() && mc.screen == null) {
@@ -64,18 +74,26 @@ public class ClientEvents {
             }
         }
 
-        // V：按住显示斗技轮盘（GameRenderer 层画），松开消失并选中悬停槽位
+        // V：按住显示斗技轮盘；按住期间释放鼠标，镜头不跟着动，用鼠标指针选技能
         boolean vDown = KeyMappings.SWITCH.isDown();
         if (vDown && !ClientAbilityData.wheelOpen) {
-            ClientAbilityData.wheelOpen = true;
-            ClientAbilityData.wheelPage = ClientAbilityData.selectedSlot / SkillWheelRenderer.PER_PAGE + 1;
+            if (ClientAbilityData.identityReady()) {
+                ClientAbilityData.wheelOpen = true;
+                ClientAbilityData.wheelOpenTime = System.currentTimeMillis();
+                ClientAbilityData.wheelPage = ClientAbilityData.selectedSlot / SkillWheelRenderer.PER_PAGE + 1;
+                ClientAbilityData.releaseMouseForWheel(mc);
+            }
         } else if (!vDown && ClientAbilityData.wheelOpen) {
             ClientAbilityData.wheelOpen = false;
-            var w = mc.getWindow();
-            int hover = SkillWheelRenderer.hoveredSlot(mc, w.getGuiScaledWidth(), w.getGuiScaledHeight());
-            if (hover >= 0) {
-                ClientAbilityData.selectedSlot = hover;
-                Network.channel.sendToServer(new Network.SwitchPacket(ClientAbilityData.selectedSlot));
+            ClientAbilityData.grabMouseAfterWheel(mc);
+            // 防误触：按住不足 100ms 不切换
+            if (System.currentTimeMillis() - ClientAbilityData.wheelOpenTime >= 100) {
+                var w = mc.getWindow();
+                int hover = SkillWheelRenderer.hoveredSlot(mc, w.getGuiScaledWidth(), w.getGuiScaledHeight());
+                if (hover >= 0) {
+                    ClientAbilityData.selectedSlot = hover;
+                    Network.channel.sendToServer(new Network.SwitchPacket(ClientAbilityData.selectedSlot));
+                }
             }
         }
         while (KeyMappings.SWITCH.consumeClick()) {}
@@ -85,7 +103,7 @@ public class ClientEvents {
             Network.channel.sendToServer(new Network.ToggleMeditatePacket());
         }
 
-        // G：打开总面板
+        // G：打开总面板（没选身份也能开，但只读）
         while (KeyMappings.PANEL.consumeClick()) {
             mc.setScreen(new AbilityConfigScreen());
         }

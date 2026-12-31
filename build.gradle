@@ -12,7 +12,7 @@ apply plugin: "eclipse"
 apply plugin: "idea"
 apply plugin: "net.minecraftforge.gradle"
 
-version = "1.1.1"
+version = "1.1.2"
 group = "com.celestial_sky.battle"
 
 java {
@@ -42,6 +42,13 @@ repositories {
 
 dependencies {
     minecraft "net.minecraftforge:forge:1.20.1-47.2.0"
+    // 单元测试：只测纯逻辑（突破规则、品阶倍率），不依赖 Minecraft 运行时
+    testImplementation "org.junit.jupiter:junit-jupiter:5.10.2"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+test {
+    useJUnitPlatform()
 }
 
 tasks.withType(JavaCompile).configureEach {
