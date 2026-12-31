@@ -22,6 +22,9 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = TheBattleOfTheCelestialSky.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public class AbilityHud {
 
+    /** 常驻修炼 HUD 开关（2026-12-31 心海海要求默认不显示） */
+    public static boolean enabled = false;
+
     public static final int PER_PAGE = 8;
     private static final int SLOT = 24;
     private static final int GAP = 4;
@@ -31,6 +34,7 @@ public class AbilityHud {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui) return;
         if (mc.screen != null) return; // 任何界面（含 V 轮盘）打开时不画常驻 HUD
+        if (ClientAbilityData.wheelOpen) return; // V 轮盘显示时不画 HUD，避免轮盘被盖住
 
         CelestialSkyAbilityCapability cap = ClientAbilityData.CAP;
         long now = mc.level == null ? 0 : mc.level.getGameTime();
@@ -116,7 +120,7 @@ public class AbilityHud {
 
     @SubscribeEvent
     public static void onRegisterOverlays(RegisterGuiOverlaysEvent event) {
-        event.registerAboveAll("ability_hud", OVERLAY);
+        if (enabled) event.registerAboveAll("ability_hud", OVERLAY);
     }
 
     // ===== 绘制辅助 =====
