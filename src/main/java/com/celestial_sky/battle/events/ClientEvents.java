@@ -47,6 +47,7 @@ public class ClientEvents {
 
         // R：释放当前选中的斗技；蓄力斗技需按住 R 蓄力，松开发射（蓄力越久威力越大）
         // 未选身份时只拦截 R/X，不要拦截 V 轮盘和 G 面板（2026-12-31 修“轮盘也打不开了”）
+        // 未选身份时 R 要给出提示，不能静默吞掉（否则玩家以为放不出来）
         var sel = ClientAbilityData.identityReady()
                 ? ClientAbilityData.CAP.equippedAt(ClientAbilityData.selectedSlot) : null;
         boolean chargeSkill = sel != null && sel.isCharging();
@@ -69,6 +70,9 @@ public class ClientEvents {
             while (KeyMappings.CAST.consumeClick()) {
                 if (ClientAbilityData.identityReady()) {
                     Network.channel.sendToServer(new Network.CastSkillPacket(ClientAbilityData.selectedSlot, 1f));
+                } else {
+                    mc.player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                            "§c请先用身份罗盘选好身份，再释放斗技"), true);
                 }
             }
         }
@@ -82,15 +86,18 @@ public class ClientEvents {
             ClientAbilityData.releaseMouseForWheel(mc);
         } else if (!vDown && ClientAbilityData.wheelOpen) {
             ClientAbilityData.wheelOpen = false;
-            ClientAbilityData.grabMouseAfterWheel(mc);
-            // 防误触：按住不足 100ms 不切换
+            // 关键顺序：先算鼠标悬停槽位，再抓回鼠标。
+            // 先 grabMouse 会把光标重置回屏幕中心，hoveredSlot 永远算成 -1，导致选不中/切不了槽（2026-12-31 修）
+            int hover = -1;
             if (System.currentTimeMillis() - ClientAbilityData.wheelOpenTime >= 100) {
                 var w = mc.getWindow();
-                int hover = SkillWheelRenderer.hoveredSlot(mc, w.getGuiScaledWidth(), w.getGuiScaledHeight());
-                if (hover >= 0) {
-                    ClientAbilityData.selectedSlot = hover;
-                    Network.channel.sendToServer(new Network.SwitchPacket(ClientAbilityData.selectedSlot));
-                }
+                hover = SkillWheelRenderer.hoveredSlot(mc, w.getGuiScaledWidth(), w.getGuiScaledHeight());
+            }
+            ClientAbilityData.grabMouseAfterWheel(mc);
+            if (hover >= 0) {
+                ClientAbilityData.selectedSlot = hover;
+                Network.channel.sendToServer(new Network.SwitchPacket(ClientAbilityData.selectedSlot));
+                announceSwitch();
             }
         }
         while (KeyMappings.SWITCH.consumeClick()) {}

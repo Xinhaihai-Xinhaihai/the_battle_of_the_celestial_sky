@@ -58,14 +58,15 @@ public class CurrentSkillPanel {
         int h = PAD * 2 + mc.font.lineHeight * 2 + (s != null ? mc.font.lineHeight + 2 : 0);
         if (!line4.isEmpty()) h += mc.font.lineHeight + 2;
 
-        // 默认贴在物品栏左侧；左边放不下就挪到物品栏上方，保证不重叠
+        // 默认贴在物品栏左侧、底部与物品栏上沿对齐（不再贴屏幕最底，避免被物品栏/底部导航栏挡住）
+        // 左边放不下就挪到物品栏正上方，保证不重叠（2026-12-31 修被导航栏挡住）
         int x = invX - w - 4;
-        int y = invY;
+        int y = invY - h - 2;
         if (x < 2) {
-            x = 2;
+            x = Math.max(2, (width - w) / 2);
             y = invY - h - 4;
-            if (y < 2) y = 2;
         }
+        if (y < 2) y = 2;
 
         gg.fill(x, y, x + w, y + h, 0xAA000000);
         gg.renderOutline(x, y, w, h, 0xAA8A6A3A);

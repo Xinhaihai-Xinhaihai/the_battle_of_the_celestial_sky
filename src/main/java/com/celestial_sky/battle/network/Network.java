@@ -99,6 +99,31 @@ public class Network {
                     ctx.get().setPacketHandled(true);
                     return;
                 }
+                // 失败原因逐条给出，不再静默（创造模式/未学/冷却/斗气不足都会说清楚）
+                if (s.isPassive()) {
+                    player.displayClientMessage(net.minecraft.network.chat.Component.literal("§c被动功法不能主动释放"), true);
+                    ctx.get().setPacketHandled(true);
+                    return;
+                }
+                if (!cap.has(s)) {
+                    player.displayClientMessage(net.minecraft.network.chat.Component.literal("§c还没学会这门斗技（用卷轴学）"), true);
+                    ctx.get().setPacketHandled(true);
+                    return;
+                }
+                long cdLeft = cap.remainingCooldownTicks(s.key, now);
+                if (cdLeft > 0) {
+                    player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                            String.format("§c斗技冷却中，还剩 %.1f 秒", cdLeft / 20f)), true);
+                    ctx.get().setPacketHandled(true);
+                    return;
+                }
+                double need = cap.cost(s);
+                if (cap.chi < need) {
+                    player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                            "§c斗气不足：需要 " + (int) Math.ceil(need) + "，当前 " + (int) cap.chi), true);
+                    ctx.get().setPacketHandled(true);
+                    return;
+                }
                 if (ServerAbilityData.tryUse(player, msg.slot, now)) {
                     SkillEffect.play(player, s, msg.charge);
                     // 广播特效给附近玩家（客户端生成模型）
