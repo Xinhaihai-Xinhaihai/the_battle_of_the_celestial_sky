@@ -24,7 +24,8 @@ public class CurrentSkillPanel {
     private static final int INV_H = 22;
     private static final int PAD = 6;
 
-    private static boolean open = false;
+    /** 默认打开：进游戏就在物品栏左侧显示当前选中斗技（2026-12-31 心海海要求） */
+    private static boolean open = true;
     private static long openedAt = 0;
 
     public static boolean isOpen() { return open; }
