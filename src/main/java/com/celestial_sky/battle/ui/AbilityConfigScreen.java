@@ -43,7 +43,7 @@ public class AbilityConfigScreen extends Screen {
     private int page = 1;
 
     // 布局
-    private static final int ROW_H = 22;
+    private int rowH() { return Math.max(18, Math.min(26, (bodyBottom - bodyTop) / 9)); }
     private static final int SLOTS_PER_PAGE = 12;
     private int panelX, panelY, panelW, panelH;
     private int topY;          // 状态栏 y
@@ -66,35 +66,35 @@ public class AbilityConfigScreen extends Screen {
 
     @Override
     protected void init() {
-        // 整体尽量大，铺满视野
-        panelW = Math.min(this.width - 24, 620);
-        panelH = Math.min(this.height - 24, 340);
+        // 自适应：面板尽量铺满视野，按分辨率给边距；所有尺寸由 panelW/panelH 推导
+        int mx = Math.max(10, this.width / 40);
+        int my = Math.max(8, this.height / 30);
+        panelW = Math.min(this.width - mx * 2, 1200);
+        panelH = Math.min(this.height - my * 2, 700);
         panelX = (this.width - panelW) / 2;
         panelY = (this.height - panelH) / 2;
 
-        topY = panelY + 18;
-        bodyTop = topY + 30;
-        breakY = panelY + panelH - 46;
-        bodyBottom = breakY - 6;
+        topY = panelY + 20;
+        bodyTop = topY + 34;
+        breakY = panelY + panelH - 52;
+        bodyBottom = breakY - 8;
 
-        leftX = panelX + 8;  leftW = (int) (panelW * 0.24);
-        rightW = (int) (panelW * 0.40);
-        rightX = panelX + panelW - rightW - 8;
-        midX = leftX + leftW + 8;
-        midW = rightX - midX - 8;
+        leftX = panelX + 10;  leftW = (int) (panelW * 0.24);
+        rightW = (int) (panelW * 0.38);
+        rightX = panelX + panelW - rightW - 10;
+        midX = leftX + leftW + 10;
+        midW = rightX - midX - 10;
 
-        // ===== 底部导航：功法 / 斗技 / 突破 / 身份 / 完成 =====
-        int navY = panelY + panelH - 16;
-        int navW = 56;
+        // ===== 底部导航：斗技 / 功法 / 身份 / 入定 / 完成 =====
+        int navY = panelY + panelH - 20;
+        int navH = 16;
+        int navW = Math.max(60, (int) (panelW * 0.10));
         int navGap = 10;
-        int navX = panelX + 12;
-        addRenderableWidget(Button.builder(Component.literal(tab == 1 ? "§6§l◈ 功法" : "§7功法"), b -> { tab = 1; refresh(); })
-                .bounds(navX, navY, navW, 14).build());
+        int navX = panelX + 14;
         addRenderableWidget(Button.builder(Component.literal(tab == 0 ? "§6§l◈ 斗技" : "§7斗技"), b -> { tab = 0; refresh(); })
-                .bounds(navX + (navW + navGap), navY, navW, 14).build());
-        addRenderableWidget(Button.builder(Component.literal("§b突破"), b ->
-                        Network.channel.sendToServer(new Network.BreakthroughPacket()))
-                .bounds(navX + 2 * (navW + navGap), navY, navW, 14).build());
+                .bounds(navX, navY, navW, navH).build());
+        addRenderableWidget(Button.builder(Component.literal(tab == 1 ? "§6§l◈ 功法" : "§7功法"), b -> { tab = 1; refresh(); })
+                .bounds(navX + (navW + navGap), navY, navW, navH).build());
         addRenderableWidget(Button.builder(Component.literal("§6身份"), b -> {
                     var cap = ClientAbilityData.CAP;
                     var msg = cap.identityChosen
@@ -102,32 +102,32 @@ public class AbilityConfigScreen extends Screen {
                             : "§c尚未使用轮回罗盘";
                     if (this.minecraft != null && this.minecraft.player != null)
                         this.minecraft.player.displayClientMessage(Component.literal(msg), true);
-                }).bounds(navX + 3 * (navW + navGap), navY, navW, 14).build());
+                }).bounds(navX + 2 * (navW + navGap), navY, navW, navH).build());
         // 入定（打坐状态下 ×2）
         addRenderableWidget(Button.builder(Component.literal(ClientAbilityData.CAP.meditating ? "§d退出入定" : "§d入定"), b ->
                         Network.channel.sendToServer(new Network.ToggleMeditatePacket()))
-                .bounds(navX + 4 * (navW + navGap), navY, navW + 8, 14).build());
+                .bounds(navX + 3 * (navW + navGap), navY, navW + 12, navH).build());
         // 关闭（右侧）
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose())
-                .bounds(panelX + panelW - navW - 12, navY, navW, 14).build());
+                .bounds(panelX + panelW - navW - 14, navY, navW, navH).build());
 
         // 属性筛选一排（中栏顶部）
         int bx = midX;
         Attr[] attrs = Attr.values();
-        int bw = Math.max(18, (midW - 40) / (attrs.length + 1));
+        int bw = Math.max(18, (midW - 44) / (attrs.length + 1));
         for (int i = 0; i < attrs.length; i++) {
             Attr a = attrs[i];
             final Attr fa = a;
             addRenderableWidget(Button.builder(Component.literal(a.title()), b -> {
                         filterAttr = (filterAttr == fa) ? null : fa;
                         scroll = 0;
-                    }).bounds(bx, bodyTop - 2, bw - 2, 13).build());
+                    }).bounds(bx, bodyTop - 3, bw - 2, 14).build());
             bx += bw;
         }
         addRenderableWidget(Button.builder(Component.literal(onlyLearned ? "§a已学" : "§7全部"), b -> {
                     onlyLearned = !onlyLearned;
                     refresh();
-                }).bounds(bx, bodyTop - 2, 36, 13).build());
+                }).bounds(bx, bodyTop - 3, 36, 14).build());
     }
 
     private void refresh() { clearWidgets(); init(); }
@@ -288,32 +288,32 @@ public class AbilityConfigScreen extends Screen {
 
     private void renderMidPanel(GuiGraphics gg, int mouseX, int mouseY) {
         List<Skill> shown = filtered();
-        int listTop = bodyTop + 18;
+        int listTop = bodyTop + 20;
         int listBottom = bodyBottom;
         int visibleH = listBottom - listTop;
-        int totalH = shown.size() * ROW_H;
+        int totalH = shown.size() * rowH();
         int maxScroll = Math.max(0, totalH - visibleH);
         scroll = net.minecraft.util.Mth.clamp(scroll, 0, maxScroll);
 
-        drawSubPanel(gg, midX, bodyTop - 18, midW, 18, tab == 1 ? "◈ 功法修炼（已修列表）" : "◈ 技能列表（点选查看）");
+        drawSubPanel(gg, midX, bodyTop - 22, midW, 18, tab == 1 ? "◈ 功法修炼（点修习/卸下）" : "◈ 技能列表（点选查看）");
 
         gg.enableScissor(midX, listTop, midX + midW, listBottom);
         for (int i = 0; i < shown.size(); i++) {
             Skill s = shown.get(i);
-            int ry = listTop + (int) (i * ROW_H - scroll);
-            if (ry + ROW_H < listTop || ry > listBottom) continue;
+            int ry = listTop + (int) (i * rowH() - scroll);
+            if (ry + rowH() < listTop || ry > listBottom) continue;
 
             boolean learned = ClientAbilityData.CAP.has(s);
             boolean isSel = i == selected;
             int bg = isSel ? 0x66_2A4A2A : learned ? 0x66_1E2432 : 0x66_14141C;
-            gg.fill(midX, ry, midX + midW, ry + ROW_H - 2, bg);
-            gg.fill(midX + 2, ry + 2, midX + 6, ry + ROW_H - 6, s.attr.color());
-            if (learned) com.celestial_sky.battle.client.SkillIcons.draw(gg, s, midX + 7, ry + 1, ROW_H - 5);
+            gg.fill(midX, ry, midX + midW, ry + rowH() - 2, bg);
+            gg.fill(midX + 2, ry + 2, midX + 6, ry + rowH() - 6, s.attr.color());
+            if (learned) com.celestial_sky.battle.client.SkillIcons.draw(gg, s, midX + 7, ry + 1, rowH() - 5);
             String rankTag = rankTag(s);
-            gg.drawString(this.font, (learned ? "§f" : "§8") + s.displayName, midX + 8 + ROW_H, ry + 1, 0xFFFFFF, false);
+            gg.drawString(this.font, (learned ? "§f" : "§8") + s.displayName, midX + 8 + rowH(), ry + 1, 0xFFFFFF, false);
             gg.drawString(this.font, "§7" + s.attr.title() + "系 · " + s.rank.title() + " · " + rankTag
                             + (s.isPassive() ? " §a恢复+" + String.format("%.0f", passiveRegen(s)) + "/20t" : " §8" + (int) s.cooldownSeconds + "s · 耗" + s.chiCost),
-                    midX + 8 + ROW_H, ry + 11, 0xFFAAAAAA, false);
+                    midX + 8 + rowH(), ry + 11, 0xFFAAAAAA, false);
         }
         gg.disableScissor();
 
@@ -433,9 +433,9 @@ public class AbilityConfigScreen extends Screen {
         gg.drawString(this.font, "§7当前 §f" + cur, panelX + 14, breakY + 15, 0xFFFFFF, false);
         gg.drawString(this.font, "§7下一 §e" + next, panelX + 14, breakY + 26, 0xFFFFFF, false);
 
-        // 斗气对比条
-        int bx = panelX + 150;
-        int bw2 = 130;
+        // 斗气对比条（自适应：按面板宽度分配）
+        int bx = panelX + Math.max(140, (int) (panelW * 0.24));
+        int bw2 = Math.max(110, (int) (panelW * 0.22));
         float frac = cap.chi / Math.max(1, cap.maxChi);
         gg.drawString(this.font, String.format("§b斗气 %.0f / %.0f", cap.chi, cap.maxChi), bx, breakY + 6, 0xFFFFFF, false);
         gg.fill(bx, breakY + 16, bx + bw2, breakY + 24, 0xFF1A1A26);
@@ -454,7 +454,7 @@ public class AbilityConfigScreen extends Screen {
 
         // 突破按钮（金框高亮）
         boolean ready = cap.chi >= cap.maxChi;
-        int btnW = 90, btnH = 22;
+        int btnW = Math.max(80, (int) (panelW * 0.09)), btnH = 22;
         int btnX = panelX + panelW - btnW - 22;
         int btnY = breakY + (h - btnH) / 2;
         gg.fill(btnX, btnY, btnX + btnW, btnY + btnH, ready ? 0xAA_8A6A2A : 0xAA_20242E);
@@ -468,10 +468,10 @@ public class AbilityConfigScreen extends Screen {
     public boolean mouseClicked(double mx, double my, int button) {
         if (button == 0) {
             List<Skill> shown = filtered();
-            int listTop = bodyTop + 18;
+            int listTop = bodyTop + 20;
             // 中栏点选
             if (mx >= midX && mx <= midX + midW && my >= listTop && my <= bodyBottom) {
-                int idx = (int) ((my - listTop + scroll) / ROW_H);
+                int idx = (int) ((my - listTop + scroll) / rowH());
                 if (idx >= 0 && idx < shown.size()) {
                     selected = idx;
                     return true;
@@ -504,7 +504,7 @@ public class AbilityConfigScreen extends Screen {
                 }
             }
             // 突破按钮命中
-            int btnW = 90, btnH = 22;
+            int btnW = Math.max(80, (int) (panelW * 0.09)), btnH = 22;
             int btnX = panelX + panelW - btnW - 22;
             int btnY = breakY + (40 - btnH) / 2;
             if (mx >= btnX && mx <= btnX + btnW && my >= btnY && my <= btnY + btnH) {
@@ -518,7 +518,7 @@ public class AbilityConfigScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mx, double my, double delta) {
         if (mx >= midX && mx <= midX + midW && my >= bodyTop && my <= bodyBottom) {
-            scroll -= delta * ROW_H * 2;
+            scroll -= delta * rowH() * 2;
             return true;
         }
         if (tab == 0 && mx >= rightX) {

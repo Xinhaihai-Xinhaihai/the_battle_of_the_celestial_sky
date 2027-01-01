@@ -107,20 +107,18 @@ public class ServerEvents {
         if (player.level().isClientSide) return;
         var cap = ServerAbilityData.get(player);
 
-        // 打坐：座位实体（骑乘）把玩家钉在蒲团中心，只有按住 Shift 才能下来（2027-01-01 参考洪荒修仙录）
+        // 打坐：座位实体（骑乘）把玩家钉在蒲团中心，按住 Shift 起身（2027-01-01 修：状态清掉必须同步给客户端，否则 HUD 一直显示打坐中且客户端锁速）
         if (cap.sitting) {
             boolean ridingSeat = player.getVehicle() instanceof com.celestial_sky.battle.entity.SeatEntity;
-            if (!ridingSeat) {
-                // 座位没了（蒲团被拆、被传送等）：状态复位，避免幽灵打坐
+            boolean wantStand = player.isShiftKeyDown() || player.isCrouching();
+            if (!ridingSeat || wantStand) {
+                if (ridingSeat) player.stopRiding();
                 cap.sitting = false;
                 cap.meditating = false;
                 player.setPose(net.minecraft.world.entity.Pose.STANDING);
-            } else if (player.isShiftKeyDown()) {
-                player.stopRiding();
-                cap.sitting = false;
-                cap.meditating = false;
-                player.setPose(net.minecraft.world.entity.Pose.STANDING);
-                player.displayClientMessage(net.minecraft.network.chat.Component.literal("§7已起身"), true);
+                player.setDeltaMovement(0, 0, 0);
+                player.fallDistance = 0f;
+                if (wantStand) player.displayClientMessage(net.minecraft.network.chat.Component.literal("§7已起身"), true);
                 ServerAbilityData.save(player);
                 Network.syncTo(player);
             } else {

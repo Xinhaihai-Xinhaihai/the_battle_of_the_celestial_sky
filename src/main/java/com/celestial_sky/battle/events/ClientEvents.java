@@ -32,12 +32,10 @@ public class ClientEvents {
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
-        // 打坐期间只锁姿态与速度；位置由服务端座位实体（骑乘）同步，客户端不再硬拽，
-        // 避免与骑乘位置冲突导致抖动（2027-01-01 v1.1.9）
+        // 打坐状态由服务端同步驱动：骑在座位上就不做任何速度干预（骑乘本身锁位），
+        // 只有「sitting 但没骑座位」这种残留状态才按服务端下一次同步自动纠正（2027-01-01 v1.2.2 修移速变慢）
         if (mc.player != null && ClientAbilityData.CAP.sitting && mc.player.getVehicle() == null) {
-            mc.player.setDeltaMovement(0, 0, 0);
             mc.player.fallDistance = 0f;
-            mc.player.setPose(net.minecraft.world.entity.Pose.SITTING);
         }
         if (mc.player == null || mc.screen != null) {
             // 打开其他界面时若轮盘还开着，恢复鼠标抓取
