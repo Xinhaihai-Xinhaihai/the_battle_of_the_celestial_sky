@@ -43,6 +43,7 @@ public class Network {
         channel.registerMessage(id++, IdentityPacket.class, IdentityPacket::encode, IdentityPacket::decode, IdentityPacket::handle);
         channel.registerMessage(id++, SoulPacket.class, SoulPacket::encode, SoulPacket::decode, SoulPacket::handle);
         channel.registerMessage(id++, SectMissionPacket.class, SectMissionPacket::encode, SectMissionPacket::decode, SectMissionPacket::handle);
+        channel.registerMessage(id++, UpgradeSkillPacket.class, UpgradeSkillPacket::encode, UpgradeSkillPacket::decode, UpgradeSkillPacket::handle);
     }
 
     /** 每个玩家最近一次接受的客户端包序号：防止乱序/重放包导致状态回滚（2026-12-31 心海海要求） */
@@ -217,6 +218,47 @@ public class Network {
                     }
                 }
                 cap.refreshMaxChi();
+                ServerAbilityData.save(player);
+                syncTo(player);
+            });
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    // ===== 客户端 → 服务端：升级技能（消耗斗气，2027-01-02） =====
+    public static class UpgradeSkillPacket {
+        public final String skillKey;
+        public final int seq;
+
+        public UpgradeSkillPacket(String skillKey) { this(skillKey, ClientAbilityData.nextSeq()); }
+        public UpgradeSkillPacket(String skillKey, int seq) { this.skillKey = skillKey == null ? "" : skillKey; this.seq = seq; }
+        public static void encode(UpgradeSkillPacket msg, FriendlyByteBuf buf) { buf.writeUtf(msg.skillKey); buf.writeVarInt(msg.seq); }
+        public static UpgradeSkillPacket decode(FriendlyByteBuf buf) { return new UpgradeSkillPacket(buf.readUtf(), buf.readVarInt()); }
+
+        public static void handle(UpgradeSkillPacket msg, Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> {
+                ServerPlayer player = ctx.get().getSender();
+                if (player == null) return;
+                if (!acceptSeq(player, msg.seq)) { ctx.get().setPacketHandled(true); return; }
+                CelestialSkyAbilityCapability cap = ServerAbilityData.get(player);
+                Skill s = Skills.get(msg.skillKey);
+                if (s != null && cap.has(s)) {
+                    int lv = cap.skillLevel(s.key);
+                    if (lv >= 10) {
+                        player.displayClientMessage(net.minecraft.network.chat.Component.literal("§c技能已满级"), true);
+                    } else {
+                        int cost = cap.upgradeCost(s.key);
+                        if (cap.chi >= cost) {
+                            cap.chi -= cost;
+                            cap.skillLevels.put(s.key, lv + 1);
+                            player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                                    "§a技能升级：" + s.displayName + " → " + (lv + 1) + "级"), true);
+                        } else {
+                            player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                                    "§c斗气不足，升级需要 " + cost), true);
+                        }
+                    }
+                }
                 ServerAbilityData.save(player);
                 syncTo(player);
             });

@@ -53,6 +53,16 @@ public enum Rank {
 
     public String title() { return tierTitle() + levelTitle(); }
 
+    /** 品阶品质色（天=金白 / 地=紫 / 玄=蓝 / 黄=绿） */
+    public int color() {
+        switch (tier) {
+            case 0: return 0xFFD9A6;
+            case 1: return 0xB57BFF;
+            case 2: return 0x4AA5E8;
+            default: return 0x55C04A;
+        }
+    }
+
     public double powerMultiplier() {
         double base;
         switch (tier) {

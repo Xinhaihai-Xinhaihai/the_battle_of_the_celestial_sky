@@ -39,6 +39,19 @@ public class CelestialSkyAbilityCapability {
     public float chi = 100f;
     public float maxChi = 100f;
 
+    /** 技能等级（功法/斗技通用，1~10 级，2027-01-02 新增） */
+    public Map<String, Integer> skillLevels = new HashMap<>();
+
+    /** 取技能等级，默认 1 级 */
+    public int skillLevel(String key) {
+        return skillLevels.getOrDefault(key, 1);
+    }
+
+    /** 技能升级消耗斗气（每级递增） */
+    public int upgradeCost(String key) {
+        return (key != null && Skills.get(key) != null && Skills.get(key).isPassive() ? 30 : 40) * skillLevel(key);
+    }
+
     // ===== 体修 / 寿元 / 打坐（2026-12-30 新增） =====
     /** 是否正坐在蒲团上 */
     public boolean sitting = false;
@@ -230,6 +243,7 @@ public class CelestialSkyAbilityCapability {
 
     public double damageMultiplier(Skill skill) {
         double m = skill.power * skill.rank.powerMultiplier();
+        m *= 1.0 + (skillLevel(skill.key) - 1) * 0.08; // 技能等级每级 +8% 威力（2027-01-02）
         for (Skill p : learnedPassiveSkills()) {
             switch (p.key) {
                 case "fen_jue":      // 焚决：火系小幅提升
@@ -323,6 +337,7 @@ public class CelestialSkyAbilityCapability {
         regen *= cultivationMultiplier();
         regen *= identityRegenMultiplier();
         for (Skill p : learnedPassiveSkills()) {
+            regen *= 1f + (skillLevel(p.key) - 1) * 0.05f; // 技能等级每级 +5% 恢复（2027-01-02）
             switch (p.key) {
                 case "li_chen_jue": regen *= 1.20f; break; // 离尘诀
                 case "wu_ding_jue": regen *= 1.25f; break; // 无定诀
@@ -395,6 +410,9 @@ public class CelestialSkyAbilityCapability {
         tag.putInt("SectContribution", sectContribution);
         tag.putFloat("SoulPower", soulPower);
         tag.putString("SectSchool", sectSchool);
+        CompoundTag lv = new CompoundTag();
+        for (Map.Entry<String, Integer> e : skillLevels.entrySet()) lv.putInt(e.getKey(), e.getValue());
+        tag.put("SkillLevels", lv);
         CompoundTag cd = new CompoundTag();
         for (Map.Entry<String, Long> e : cooldownUntil.entrySet()) cd.putLong(e.getKey(), e.getValue());
         tag.put("Cooldowns", cd);
@@ -421,6 +439,9 @@ public class CelestialSkyAbilityCapability {
                 if (s != null && s.isPassive() && learnedPassives.size() < MAX_PASSIVE) learnedPassives.add(k);
             }
         }
+        skillLevels.clear();
+        CompoundTag lvTag = tag.getCompound("SkillLevels");
+        for (String k : lvTag.getAllKeys()) skillLevels.put(k, lvTag.getInt(k));
         migrate(tag.getInt("DataVersion"));
         try {
             realm = Realm.valueOf(tag.getString("Realm"));

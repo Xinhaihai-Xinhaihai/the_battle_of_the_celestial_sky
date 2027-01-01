@@ -4,7 +4,7 @@ import com.celestial_sky.battle.ability.CelestialSkyAbilityCapability;
 import com.celestial_sky.battle.client.ClientAbilityData;
 import com.celestial_sky.battle.input.KeyMappings;
 import com.celestial_sky.battle.network.Network;
-import com.celestial_sky.battle.ui.AbilityConfigScreen;
+import com.celestial_sky.battle.ui.CultivationMainScreen;
 import com.celestial_sky.battle.ui.SkillWheelScreen;
 import com.celestial_sky.battle.ui.SkillWheelRenderer;
 import net.minecraft.client.KeyMapping;
@@ -116,7 +116,7 @@ public class ClientEvents {
 
         // G：打开总面板（没选身份也能开，但只读）
         while (KeyMappings.PANEL.consumeClick()) {
-            mc.setScreen(new AbilityConfigScreen());
+            mc.setScreen(new CultivationMainScreen());
         }
         com.celestial_sky.battle.client.ClientSkillVfx.tick();
     }
