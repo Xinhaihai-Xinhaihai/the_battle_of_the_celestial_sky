@@ -75,7 +75,7 @@ public class ServerAbilityData {
         net.minecraft.world.item.Item needItem = null;
         String needName = null;
         if (toDouZhe) {
-            needItem = ModItems.PILLS.get(Attr.FIRE).get(); // 凝气丹占位：斗之气九段聚气成旋
+            needItem = ModItems.NING_QI_DAN.get(); // 凝气丹：斗之气九段聚气成旋
             needName = "凝气丹";
         } else if (major) {
             if (cap.identityChosen && cap.cultivationAttr != Attr.NONE) {

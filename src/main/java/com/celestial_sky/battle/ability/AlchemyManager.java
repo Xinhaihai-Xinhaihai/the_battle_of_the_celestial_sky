@@ -139,9 +139,16 @@ public class AlchemyManager {
     }
 
     private static void givePill(ServerPlayer p, PillRecipe r, com.celestial_sky.battle.registry.PillQuality q) {
-        var ro = ModItems.PILLS.get(Attr.FIRE);
-        if (ro == null) return;
-        ItemStack st = new ItemStack(ro.get());
+        // 按丹方输出物品给丹药（2027-01-02 重写）
+        String out = r.outputId;
+        var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(
+                new net.minecraft.resources.ResourceLocation("the_battle_of_the_celestial_sky", out)).orElse(null);
+        if (item == null) {
+            LOGGER.warn("[alchemy] 丹药物品不存在 {}（丹方 {}）", out, r.id);
+            return;
+        }
+        ItemStack st = new ItemStack(item);
+        st.setCount(1);
         if (!p.getInventory().add(st)) p.drop(st, false);
     }
 

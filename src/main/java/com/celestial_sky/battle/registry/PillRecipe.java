@@ -1,14 +1,41 @@
 package com.celestial_sky.battle.registry;
 
 /**
- * 丹方定义（2027-01-02 新增，纯数据，不依赖 Minecraft 运行环境）。
+ * 丹方定义（2027-01-02 更新，纯数据，不依赖 Minecraft 运行环境）。
  * 药材按顺序投入，每味有火力区间与投入窗口；全部投入后按火候偏差+灵魂操控+难度判定成丹。
+ * 配方按原著《斗破苍穹》与官方手游公布的炼药材料整理。
  */
 public class PillRecipe {
 
+    /** 丹药效果类型（与原著定性一致） */
+    public enum EffectType {
+        /** 回血 */
+        HEAL,
+        /** 回斗气 */
+        CHI,
+        /** 移动速度增益 */
+        SPEED,
+        /** 攻击增益 */
+        ATTACK,
+        /** 防御增益 */
+        DEFENSE,
+        /** 突破一星（小阶段） */
+        BREAKTHROUGH,
+        /** 清除负面状态 */
+        CURE,
+        /** 灵魂淬炼进度 */
+        SOUL,
+        /** 寿元增益 */
+        LIFE,
+        /** 体魄增益 */
+        BODY,
+        /** 满血满斗气（救命类） */
+        FULL
+    }
+
     /** 单味药材的投入要求 */
     public static class Ingredient {
-        public final String itemId;      // 物品注册名
+        public final String itemId;      // 物品注册名（path）
         public final int amount;
         /** 火力区间（0~100），投入时火候须落在 [fireMin, fireMax] */
         public final float fireMin, fireMax;
@@ -33,11 +60,21 @@ public class PillRecipe {
     /** 所需炼药师等级（最低） */
     public final AlchemistRank requiredRank;
     public final Ingredient[] ingredients;
-    /** 是否解锁（未解锁丹方显示"未解锁丹方"） */
+    /** 是否解锁（未解锁丹方显示"未解锁丹方"，多为原著仅提及、配方失传的丹药） */
     public final boolean unlocked;
+    /** 成丹后产出的物品注册名（path），与丹药物品对应 */
+    public final String outputId;
+    /** 服用效果类型 */
+    public final EffectType effectType;
+    /** 效果数值 */
+    public final float magnitude;
+    /** 原著效果描述 */
+    public final String effectDesc;
 
     public PillRecipe(String id, String name, int tier, float difficulty, SoulRealm requiredSoul,
-                      AlchemistRank requiredRank, boolean unlocked, Ingredient... ingredients) {
+                      AlchemistRank requiredRank, boolean unlocked, String outputId,
+                      EffectType effectType, float magnitude, String effectDesc,
+                      Ingredient... ingredients) {
         this.id = id;
         this.name = name;
         this.tier = tier;
@@ -45,10 +82,14 @@ public class PillRecipe {
         this.requiredSoul = requiredSoul;
         this.requiredRank = requiredRank;
         this.unlocked = unlocked;
+        this.outputId = outputId;
+        this.effectType = effectType;
+        this.magnitude = magnitude;
+        this.effectDesc = effectDesc;
         this.ingredients = ingredients;
     }
 
-    /** 品阶对应的灵魂门槛（原著：凡境≤七品，灵境可八品，天境可九品，帝境可帝品） */
+    /** 品阶对应的灵魂门槛（原著：凡境≤七品，灵境可八品，天境可九品，帝品可帝品） */
     public static SoulRealm requiredSoulForTier(int tier) {
         if (tier <= 7) return SoulRealm.FAN;
         if (tier == 8) return SoulRealm.LING;

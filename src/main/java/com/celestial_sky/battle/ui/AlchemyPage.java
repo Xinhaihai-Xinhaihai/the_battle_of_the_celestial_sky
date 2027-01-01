@@ -73,7 +73,9 @@ public class AlchemyPage {
             iy += 14;
             for (int i = 0; i < sel.ingredients.length; i++) {
                 PillRecipe.Ingredient ing = sel.ingredients[i];
-                gg.drawString(main.font(), "§f" + (i + 1) + ". " + ing.itemId + " ×" + ing.amount
+                var mat = com.celestial_sky.battle.registry.AlchemyMaterials.byId(ing.itemId);
+                String cn = mat != null ? mat.cn() : ing.itemId;
+                gg.drawString(main.font(), "§f" + (i + 1) + ". " + cn + " ×" + ing.amount
                         + " §7火力 " + (int) ing.fireMin + "-" + (int) ing.fireMax, rx, iy, 0xFFFFFF, false);
                 iy += 12;
             }

@@ -18,7 +18,8 @@ public class AlchemyLogicTest {
     @Test void soulInsufficientRejectsEightTierPill() {
         // 八品丹需灵境；凡境玩家应被拒绝
         PillRecipe r8 = new PillRecipe("test8", "测试八品丹", 8, 1.0f, SoulRealm.LING,
-                com.celestial_sky.battle.registry.AlchemistRank.BA_ZONG, true);
+                com.celestial_sky.battle.registry.AlchemistRank.BA_ZONG, true, "test8",
+                PillRecipe.EffectType.HEAL, 10f, "测试", new PillRecipe.Ingredient[0]);
         AlchemyLogic.CraftResult res = AlchemyLogic.judge(r8, 0f, SoulRealm.FAN, FireSource.QI_FLAME, 0);
         assertEquals(AlchemyLogic.Outcome.FAILED, res.outcome);
         assertEquals("灵魂境界不足", res.reason);
@@ -26,7 +27,8 @@ public class AlchemyLogicTest {
 
     @Test void soulLingAllowsEightTier() {
         PillRecipe r8 = new PillRecipe("test8", "测试八品丹", 8, 1.0f, SoulRealm.LING,
-                com.celestial_sky.battle.registry.AlchemistRank.BA_ZONG, true);
+                com.celestial_sky.battle.registry.AlchemistRank.BA_ZONG, true, "test8",
+                PillRecipe.EffectType.HEAL, 10f, "测试", new PillRecipe.Ingredient[0]);
         AlchemyLogic.CraftResult res = AlchemyLogic.judge(r8, 0f, SoulRealm.LING, FireSource.QI_FLAME, 0);
         assertNotEquals(AlchemyLogic.Outcome.FAILED, res.outcome);
     }
@@ -63,6 +65,23 @@ public class AlchemyLogicTest {
         // 中等偏差 → 半成品
         AlchemyLogic.CraftResult res = AlchemyLogic.judge(r, 0.6f, SoulRealm.FAN, FireSource.QI_FLAME, 0);
         assertTrue(res.outcome == AlchemyLogic.Outcome.HALF || res.outcome == AlchemyLogic.Outcome.FAILED);
+    }
+
+    @Test void allRecipesReferenceRegisteredMaterials() {
+        // 所有丹方的药材都必须在材料表中（防手误）
+        for (PillRecipe r : PillRecipes.all()) {
+            for (PillRecipe.Ingredient ing : r.ingredients) {
+                assertNotNull(com.celestial_sky.battle.registry.AlchemyMaterials.byId(ing.itemId),
+                        r.name + " 引用了未注册材料 " + ing.itemId);
+            }
+        }
+    }
+
+    @Test void pillDefsAndRecipesConsistent() {
+        // 每个丹方都必须有对应丹药定义
+        for (PillRecipe r : PillRecipes.all()) {
+            assertNotNull(com.celestial_sky.battle.registry.PillDefs.byId(r.id), "缺少丹药定义 " + r.id);
+        }
     }
 
     @Test void tierRequiresSoulMapping() {

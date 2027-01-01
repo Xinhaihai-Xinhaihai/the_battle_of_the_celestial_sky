@@ -148,7 +148,7 @@ public class AbilityConfigScreen extends Screen {
     /** 统计背包里某属性元丹数量（客户端本地背包） */
     private int countPills(Player p, Attr attr) {
         if (!ClientAbilityData.CAP.identityChosen || attr == Attr.NONE) return 0;
-        var ro = ModItems.PILLS.get(attr);
+        var ro = com.celestial_sky.battle.registry.ModItems.NING_QI_DAN;
         if (ro == null) return 0;
         int n = 0;
         var inv = p.getInventory();
