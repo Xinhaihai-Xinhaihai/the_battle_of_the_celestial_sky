@@ -68,7 +68,8 @@ public class AlchemyPage {
             gg.drawString(main.font(), "§6§l◈ " + sel.name, rx, listY, 0xFFFFFF, true);
             gg.drawString(main.font(), "§7品阶 §f" + sel.tier + "品  难度 §f" + sel.difficulty, rx, listY + 14, 0xFFFFFF, false);
             gg.drawString(main.font(), "§7需要灵魂 §f" + sel.requiredSoul.title + "  等级 §f" + sel.requiredRank.title, rx, listY + 26, 0xFFFFFF, false);
-            int iy = listY + 44;
+            gg.drawString(main.font(), "§d服用效果 §f" + sel.effectDesc, rx, listY + 38, 0xFFFFFF, false);
+            int iy = listY + 56;
             gg.drawString(main.font(), "§6药材（按顺序投入）", rx, iy, 0xFFFFFF, true);
             iy += 14;
             for (int i = 0; i < sel.ingredients.length; i++) {
