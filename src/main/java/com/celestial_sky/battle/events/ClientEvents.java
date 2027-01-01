@@ -32,6 +32,13 @@ public class ClientEvents {
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
+        // 打坐期间只锁姿态与速度；位置由服务端座位实体（骑乘）同步，客户端不再硬拽，
+        // 避免与骑乘位置冲突导致抖动（2027-01-01 v1.1.9）
+        if (mc.player != null && ClientAbilityData.CAP.sitting && mc.player.getVehicle() == null) {
+            mc.player.setDeltaMovement(0, 0, 0);
+            mc.player.fallDistance = 0f;
+            mc.player.setPose(net.minecraft.world.entity.Pose.SITTING);
+        }
         if (mc.player == null || mc.screen != null) {
             // 打开其他界面时若轮盘还开着，恢复鼠标抓取
             if (ClientAbilityData.wheelOpen) {

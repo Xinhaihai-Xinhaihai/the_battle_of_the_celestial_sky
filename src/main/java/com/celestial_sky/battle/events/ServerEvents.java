@@ -25,6 +25,13 @@ public class ServerEvents {
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             Network.clearSeq(player);
+            // 死亡重生不继承打坐状态，防止被旧蒲团坐标锁回原地（2027-01-01）
+            var cap = ServerAbilityData.get(player);
+            if (cap.sitting || cap.meditating) {
+                cap.sitting = false;
+                cap.meditating = false;
+                ServerAbilityData.save(player);
+            }
             Network.syncTo(player);
         }
     }
@@ -33,6 +40,13 @@ public class ServerEvents {
     public static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             Network.clearSeq(player);
+            // 换维度同理，不带着旧蒲团坐标跨维度锁人（2027-01-01）
+            var cap = ServerAbilityData.get(player);
+            if (cap.sitting || cap.meditating) {
+                cap.sitting = false;
+                cap.meditating = false;
+                ServerAbilityData.save(player);
+            }
             Network.syncTo(player);
         }
     }
@@ -93,21 +107,25 @@ public class ServerEvents {
         if (player.level().isClientSide) return;
         var cap = ServerAbilityData.get(player);
 
-        // 打坐：只有按住 Shift 才起身；被打/被推/被击退都牢牢锁在蒲团上（2026-12-31 心海海要求）
+        // 打坐：座位实体（骑乘）把玩家钉在蒲团中心，只有按住 Shift 才能下来（2027-01-01 参考洪荒修仙录）
         if (cap.sitting) {
-            if (player.isShiftKeyDown()) {
+            boolean ridingSeat = player.getVehicle() instanceof com.celestial_sky.battle.entity.SeatEntity;
+            if (!ridingSeat) {
+                // 座位没了（蒲团被拆、被传送等）：状态复位，避免幽灵打坐
+                cap.sitting = false;
+                cap.meditating = false;
+                player.setPose(net.minecraft.world.entity.Pose.STANDING);
+            } else if (player.isShiftKeyDown()) {
+                player.stopRiding();
                 cap.sitting = false;
                 cap.meditating = false;
                 player.setPose(net.minecraft.world.entity.Pose.STANDING);
                 player.displayClientMessage(net.minecraft.network.chat.Component.literal("§7已起身"), true);
+                ServerAbilityData.save(player);
+                Network.syncTo(player);
             } else {
-                // 锁位：钉在蒲团中心顶面，速度清零、取消摔落、清掉击退
-                player.setPos(cap.sitX + 0.5, cap.sitY + CushionBlock.SIT_HEIGHT, cap.sitZ + 0.5);
-                player.setPose(net.minecraft.world.entity.Pose.SITTING);
                 player.setDeltaMovement(0, 0, 0);
                 player.fallDistance = 0f;
-                player.hurtTime = 0;
-                player.setSprinting(false);
             }
         }
 
