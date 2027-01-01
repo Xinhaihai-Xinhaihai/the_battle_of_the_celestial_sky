@@ -32,8 +32,9 @@ public class CelestialSkyAbilityCapability {
     public List<String> learnedPassives = new ArrayList<>();
     /** 兼容旧字段：等于第一门已学功法，不再参与计算 */
     public String activePassive = null;
-    /** 修炼境界：大境界 + 小阶段（1~10） */
+    /** 修炼境界（2027-01-02 按原著重构）：斗之气一~九段，斗者以上一~九星 */
     public Realm realm = Realm.DOU_ZHI_QI;
+    /** 小阶段：斗之气 1~9 段（duanLevel），斗者及以上 1~9 星（starLevel） */
     public int realmStage = 1;
 
     public float chi = 100f;
@@ -137,6 +138,8 @@ public class CelestialSkyAbilityCapability {
     private void migrate(int from) {
         if (from >= DATA_VERSION) return;
         // 1 -> 2：8 槽扩到 56 槽，其余字段兼容
+        // 2 -> 3（2027-01-02）：境界改为原著化 斗之气九段 + 斗者以上九星，旧 10 段上限收拢到 9
+        realmStage = Math.max(1, Math.min(realm.stageCap(), realmStage));
     }
 
     /** 冷却结束的世界时间（tick），key -> tick */
@@ -151,12 +154,12 @@ public class CelestialSkyAbilityCapability {
 
     /** 境界进度（小阶段 / 10） */
     public float realmProgress() {
-        return realmStage / (float) Realm.STAGES;
+        return realmStage / (float) realm.stageCap();
     }
 
     /** 修炼提升一小阶段；满 10 段自动晋升下一大境界，返回是否晋升成功 */
     public boolean advanceStage() {
-        if (realmStage < Realm.STAGES) {
+        if (realmStage < realm.stageCap()) {
             realmStage++;
             return true;
         }
@@ -164,6 +167,27 @@ public class CelestialSkyAbilityCapability {
         realm = realm.next();
         realmStage = 1;
         return true;
+    }
+
+    /** 当前境界的斗气形态标志（2027-01-02 新增） */
+    public com.celestial_sky.battle.registry.QiForm qiForm() {
+        return com.celestial_sky.battle.registry.QiForm.byRealm(realm, realmStage);
+    }
+
+    /** 当前境界是否可以突破到下一境界 */
+    public boolean canAdvance() {
+        return realmStage < realm.stageCap() || realm.hasNext();
+    }
+
+    /** 下一阶段/境界的称号 */
+    public String nextStageName() {
+        if (realmStage < realm.stageCap()) return realm.stageName(realmStage + 1);
+        return realm.hasNext() ? realm.next().stageName(1) : "已达斗帝";
+    }
+
+    /** 是否为大境界突破（当前境界满阶段 → 下一大境界一星/一段） */
+    public boolean isMajorBreakthrough() {
+        return realmStage >= realm.stageCap();
     }
 
     // ===== 学习 / 装配 =====
@@ -324,7 +348,8 @@ public class CelestialSkyAbilityCapability {
 
     /** 无定诀提升斗气上限；魂修积攒的魂力额外加成斗气上限；轮回罗盘身份再加成 */
     public void refreshMaxChi() {
-        float base = 100f + soulPower * 0.5f;
+        // 2027-01-02：容量按境界/星数系数表计算（CultivationScaling），不再写死 100
+        float base = com.celestial_sky.battle.registry.CultivationScaling.maxChi(realm, realmStage) + soulPower * 0.5f;
         for (Skill p : learnedPassiveSkills())
             if ("wu_ding_jue".equals(p.key)) base += 20f;
         maxChi = base * identityMaxChiMultiplier();
@@ -333,7 +358,8 @@ public class CelestialSkyAbilityCapability {
 
     /** 每 tick 斗气回复量 */
     public float chiRegenPerTick() {
-        float regen = 0.35f * (1f + soulPower * 0.01f);
+        // 2027-01-02：恢复按境界/星数系数表（每 20 tick 结算一次，调用方保证频率）
+        float regen = com.celestial_sky.battle.registry.CultivationScaling.regenPer20T(realm, realmStage) / 20f * (1f + soulPower * 0.01f);
         regen *= cultivationMultiplier();
         regen *= identityRegenMultiplier();
         for (Skill p : learnedPassiveSkills()) {
@@ -386,11 +412,17 @@ public class CelestialSkyAbilityCapability {
         tag.put("Equipped", eq);
         tag.putString("ActivePassive", activePassive == null ? "" : activePassive);
         tag.putInt("DataVersion", DATA_VERSION);
+        tag.putInt("dataVersion", DATA_VERSION); // 2027-01-02 新增小写字段，便于后续迁移
         ListTag lp = new ListTag();
         for (String k : learnedPassives) lp.add(StringTag.valueOf(k));
         tag.put("LearnedPassives", lp);
         tag.putString("Realm", realm.name());
         tag.putInt("RealmStage", realmStage);
+        // 2027-01-02 新增：原著化境界字段（保留 Realm/RealmStage 兼容旧档）
+        tag.putString("cultivationRealm", realm.name());
+        tag.putInt("starLevel", realm == Realm.DOU_ZHI_QI ? 0 : realmStage);
+        tag.putInt("duanLevel", realm == Realm.DOU_ZHI_QI ? realmStage : 0);
+        tag.putString("qiForm", qiForm().name());
         tag.putFloat("Chi", chi);
         tag.putBoolean("Sitting", sitting);
         tag.putBoolean("Meditating", meditating);
@@ -442,13 +474,24 @@ public class CelestialSkyAbilityCapability {
         skillLevels.clear();
         CompoundTag lvTag = tag.getCompound("SkillLevels");
         for (String k : lvTag.getAllKeys()) skillLevels.put(k, lvTag.getInt(k));
-        migrate(tag.getInt("DataVersion"));
+        migrate(tag.contains("DataVersion") ? tag.getInt("DataVersion") : tag.getInt("dataVersion"));
         try {
             realm = Realm.valueOf(tag.getString("Realm"));
         } catch (Exception e) {
             realm = Realm.DOU_ZHI_QI;
         }
-        realmStage = Math.max(1, Math.min(Realm.STAGES, tag.getInt("RealmStage")));
+        realmStage = Math.max(1, Math.min(realm.stageCap(), tag.getInt("RealmStage")));
+        // 2027-01-02 新增字段：优先读新字段，老档回退 RealmStage
+        if (tag.contains("cultivationRealm")) {
+            try { realm = Realm.byName(tag.getString("cultivationRealm")); } catch (Exception ignored) {}
+        }
+        if (realm == Realm.DOU_ZHI_QI) {
+            int duan = tag.contains("duanLevel") ? tag.getInt("duanLevel") : realmStage;
+            realmStage = Math.max(1, Math.min(realm.stageCap(), duan));
+        } else {
+            int star = tag.contains("starLevel") ? tag.getInt("starLevel") : realmStage;
+            realmStage = Math.max(1, Math.min(realm.stageCap(), star));
+        }
         chi = tag.getFloat("Chi");
         sitting = tag.getBoolean("Sitting");
         meditating = tag.getBoolean("Meditating");

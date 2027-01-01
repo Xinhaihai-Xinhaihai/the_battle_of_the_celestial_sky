@@ -1,45 +1,48 @@
 package com.celestial_sky.battle.registry;
 
 /**
- * 斗气修炼境界：共 10 个大境界（斗之气～斗帝），每个大境界再分 10 个小阶段。
- * 小阶段用 1~10 表示，满 10 段后晋升下一境界。
- * 斗之气 1~9 段后满 10 段即晋升斗者。
+ * 斗气修炼境界（2027-01-02 按原著重构）：
+ * 斗之气一~九段 → 斗者 → 斗师 → 大斗师 → 斗灵 → 斗王 → 斗皇 → 斗宗 → 斗尊 → 斗圣 → 斗帝。
+ * 斗之气共 9 段（原著不存在十段，九段之后凝聚气旋即斗者）；
+ * 斗者及以上每个大境界分一~九星。
  */
 public enum Realm {
-    DOU_ZHI_QI("斗之气", 0, "九段"),
-    DOU_ZHE("斗者", 1, "一星"),
-    DOU_SHI("斗师", 2, "一星"),
-    DA_DOU_SHI("大斗师", 3, "一星"),
-    DOU_LING("斗灵", 4, "一星"),
-    DOU_WANG("斗王", 5, "一星"),
-    DOU_HUANG("斗皇", 6, "一星"),
-    DOU_ZONG("斗宗", 7, "一星"),
-    DOU_ZUN("斗尊", 8, "一星"),
-    DOU_SHENG("斗圣", 9, "一星"),
-    DOU_DI("斗帝", 10, "一星");
+    DOU_ZHI_QI("斗之气", 0, "段", 9),
+    DOU_ZHE("斗者", 1, "星", 9),
+    DOU_SHI("斗师", 2, "星", 9),
+    DA_DOU_SHI("大斗师", 3, "星", 9),
+    DOU_LING("斗灵", 4, "星", 9),
+    DOU_WANG("斗王", 5, "星", 9),
+    DOU_HUANG("斗皇", 6, "星", 9),
+    DOU_ZONG("斗宗", 7, "星", 9),
+    DOU_ZUN("斗尊", 8, "星", 9),
+    DOU_SHENG("斗圣", 9, "星", 9),
+    DOU_DI("斗帝", 10, "星", 9);
 
-    /** 每个大境界的小阶段数 */
-    public static final int STAGES = 10;
+    /** 兼容旧代码：小阶段上限（九星） */
+    public static final int STAGES = 9;
 
     public final String title;
     public final int tier;
-    public final String stageTitle;
+    /** 小阶段单位：斗之气用"段"，其余用"星" */
+    public final String unit;
+    /** 该境界的小阶段上限：斗之气 9 段，其余 9 星 */
+    public final int maxStage;
 
-    Realm(String title, int tier, String stageTitle) {
+    Realm(String title, int tier, String unit, int maxStage) {
         this.title = title;
         this.tier = tier;
-        this.stageTitle = stageTitle;
+        this.unit = unit;
+        this.maxStage = maxStage;
     }
 
-    public static Realm[] all() { return values(); }
+    /** 当前境界小阶段上限 */
+    public int stageCap() { return maxStage; }
 
-    /** 大境界 + 小阶段（1~10）→ 完整称号，如 斗之气 3 段 */
+    /** 完整称号，如 斗之气 三段 / 斗者 一星 */
     public String stageName(int stage) {
-        int s = Math.max(1, Math.min(STAGES, stage));
-        if (this == DOU_ZHI_QI) {
-            return title + " " + toChinese(s) + "段";
-        }
-        return title + " " + toChinese(s) + "星";
+        int s = Math.max(1, Math.min(maxStage, stage));
+        return title + " " + toChinese(s) + unit;
     }
 
     /** 数字转中文（1~10） */
@@ -59,14 +62,15 @@ public enum Realm {
         }
     }
 
-    /** 升满后能到下一个境界，斗帝已是巅峰 */
+    /** 升满后还能不能进下一大境界（斗帝封顶） */
     public boolean hasNext() { return tier < DOU_DI.tier; }
 
     public Realm next() { return hasNext() ? values()[tier + 1] : this; }
 
-    /** 按大境界名 + 阶段取境界 */
+    /** 按名字取境界，容错返回斗之气 */
     public static Realm byName(String s) {
-        for (Realm r : values()) if (r.name().equalsIgnoreCase(s)) return r;
-        throw new IllegalArgumentException("Unknown realm: " + s);
+        if (s == null) return DOU_ZHI_QI;
+        for (Realm r : values()) if (r.name().equalsIgnoreCase(s) || r.title.equals(s)) return r;
+        return DOU_ZHI_QI;
     }
 }

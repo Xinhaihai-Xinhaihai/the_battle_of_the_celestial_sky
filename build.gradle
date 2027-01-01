@@ -12,7 +12,7 @@ apply plugin: "eclipse"
 apply plugin: "idea"
 apply plugin: "net.minecraftforge.gradle"
 
-version = "1.2.3"
+version = "1.2.4"
 group = "com.celestial_sky.battle"
 
 java {

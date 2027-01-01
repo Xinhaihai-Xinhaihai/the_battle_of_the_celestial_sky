@@ -51,43 +51,54 @@ public class ServerAbilityData {
         DATA.remove(player.getUUID());
     }
 
-    /** 事务式突破：先校验全部前置条件，再一次性写入，失败不改任何字段（2026-12-31） */
+    /** 事务式突破（2027-01-02 按原著重构）：
+     *  - 斗之气一~八段：斗气满即可升段
+     *  - 斗之气九段 → 斗者：需斗气满 + 背包里有"凝气丹"（气旋凝聚条件）
+     *  - 斗者及以上：小阶段（星）突破满斗气即可；大境界突破需满斗气 + 对应品阶突破丹药
+     *  - 校验全过才写入，任何一步失败不改任何字段
+     */
     public static boolean breakthrough(ServerPlayer player) {
         CelestialSkyAbilityCapability cap = get(player);
-        // ---- 前置校验 ----
+        // ---- 1. 斗气满 ----
         if (cap.chi < cap.maxChi) {
             player.displayClientMessage(net.minecraft.network.chat.Component.literal("§c斗气不足，无法突破"), true);
             return false;
         }
-        if (!cap.realm.hasNext() && cap.realmStage >= Realm.STAGES) {
+        // ---- 2. 斗帝封顶 ----
+        if (!cap.realm.hasNext() && cap.realmStage >= cap.realm.stageCap()) {
             player.displayClientMessage(net.minecraft.network.chat.Component.literal("§6已达斗帝，无法再突破"), true);
             return false;
         }
-        net.minecraft.world.item.Item pillItem = null;
-        if (cap.identityChosen && cap.cultivationAttr != Attr.NONE) {
-            var ro = ModItems.PILLS.get(cap.cultivationAttr);
-            if (ro != null) {
-                pillItem = ro.get();
-                if (!hasItem(player, pillItem)) {
-                    player.displayClientMessage(net.minecraft.network.chat.Component.literal(
-                            "§c突破需要一枚 " + cap.cultivationAttr.title() + "元丹（背包里有 0 枚）"), true);
-                    return false;
-                }
+        // ---- 3. 计算所需材料 ----
+        boolean toDouZhe = cap.realm == Realm.DOU_ZHI_QI && cap.realmStage >= cap.realm.stageCap();
+        boolean major = cap.isMajorBreakthrough();
+        net.minecraft.world.item.Item needItem = null;
+        String needName = null;
+        if (toDouZhe) {
+            needItem = ModItems.PILLS.get(Attr.FIRE).get(); // 凝气丹占位：斗之气九段聚气成旋
+            needName = "凝气丹";
+        } else if (major) {
+            if (cap.identityChosen && cap.cultivationAttr != Attr.NONE) {
+                var ro = ModItems.PILLS.get(cap.cultivationAttr);
+                if (ro != null) { needItem = ro.get(); needName = cap.cultivationAttr.title() + "元丹"; }
             }
         }
-        // ---- 原子写入 ----
+        if (needItem != null && !hasItem(player, needItem)) {
+            player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                    "§c突破需要一枚 " + needName + "（背包里没有）"), true);
+            return false;
+        }
+        // ---- 4. 原子写入：校验全过后才动数据 ----
+        boolean oldSitting = cap.sitting;
         try {
-            if (pillItem != null) consumeItem(player, pillItem);
             boolean ok = cap.advanceStage();
-            if (!ok) {
-                // 兜底回滚：理论上不会发生（上面已校验）
-                if (pillItem != null) player.addItem(new net.minecraft.world.item.ItemStack(pillItem));
-                return false;
-            }
+            if (!ok) return false;
+            if (needItem != null) consumeItem(player, needItem);
             cap.chi = 0f;
+            cap.refreshMaxChi();
             save(player);
             player.displayClientMessage(net.minecraft.network.chat.Component.literal(
-                    "§b突破成功！当前境界：§e" + cap.realmName()), false);
+                    "§b突破成功！当前境界：§e" + cap.realmName() + " §7（斗气形态：" + cap.qiForm().title + "）"), false);
             return true;
         } catch (RuntimeException e) {
             LOGGER.error("breakthrough 失败", e);

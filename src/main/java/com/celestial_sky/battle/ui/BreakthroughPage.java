@@ -52,12 +52,13 @@ public class BreakthroughPage {
         gg.renderOutline(cx - r + 2, cy - r + 2, r * 2 - 4, r * 2 - 4, 0x88_FFE9A0);
         gg.drawString(main.font(), "§e" + cap.realmName(), cx - main.font().width(cap.realmName()) / 2, cy - 8, 0xFFFFFF, true);
 
-        // 左：当前境界
+        // 左：当前境界（2027-01-02 原著化：斗之气九段 + 斗者以上九星）
         String cur = cap.realmName();
         String next;
-        if (cap.realmStage < Realm.STAGES) next = cap.realm.stageName(cap.realmStage + 1);
+        if (cap.realmStage < cap.realm.stageCap()) next = cap.realm.stageName(cap.realmStage + 1);
         else if (cap.realm.hasNext()) next = cap.realm.next().stageName(1);
         else next = "已达斗帝";
+        gg.drawString(main.font(), "§7斗气形态 §b" + cap.qiForm().title, x + 16, y + 76, 0xFFFFFF, false);
 
         int lx = x + 16, ly = y + 30;
         gg.drawString(main.font(), "§7当前境界", lx, ly, 0xFFAAAAAA, false);
@@ -76,20 +77,26 @@ public class BreakthroughPage {
         gg.renderOutline(rx, ry + 12, bw, 8, 0xFF2A6A7A);
         ry += 30;
 
+        // 材料需求（2027-01-02 原著化）：
+        //  斗之气九段 → 斗者：凝气丹（气旋凝聚）；大境界突破：同属性元丹；其余小阶段无需材料
+        boolean needCondense = cap.realm == Realm.DOU_ZHI_QI && cap.realmStage >= cap.realm.stageCap();
+        boolean major = cap.realmStage >= cap.realm.stageCap() && cap.realm.hasNext();
         boolean materialOk = true;
-        String matName = "无需材料";
-        if (cap.identityChosen && cap.cultivationAttr != Attr.NONE && p != null) {
-            int have = countPills(p, cap.cultivationAttr);
+        if (needCondense) {
+            int have = p == null ? 0 : countPills(p, Attr.FIRE);
             materialOk = have >= 1;
-            matName = cap.cultivationAttr.title() + "元丹";
-            gg.drawString(main.font(), (materialOk ? "§a✔ " : "§c✘ ") + matName + " " + have + "/1", rx, ry, 0xFFFFFF, false);
+            gg.drawString(main.font(), (materialOk ? "§a✔ " : "§c✘ ") + "凝气丹 " + have + "/1", rx, ry, 0xFFFFFF, false);
+        } else if (major && cap.identityChosen && cap.cultivationAttr != Attr.NONE) {
+            int have = p == null ? 0 : countPills(p, cap.cultivationAttr);
+            materialOk = have >= 1;
+            gg.drawString(main.font(), (materialOk ? "§a✔ " : "§c✘ ") + cap.cultivationAttr.title() + "元丹 " + have + "/1", rx, ry, 0xFFFFFF, false);
         } else {
-            gg.drawString(main.font(), "§a✔ " + matName, rx, ry, 0xFFFFFF, false);
+            gg.drawString(main.font(), "§a✔ 无需材料", rx, ry, 0xFFFFFF, false);
         }
         ry += 14;
 
         boolean fullChi = cap.chi >= cap.maxChi;
-        boolean canBreak = fullChi && materialOk && (cap.realm.hasNext() || cap.realmStage < Realm.STAGES);
+        boolean canBreak = fullChi && materialOk && (cap.realm.hasNext() || cap.realmStage < cap.realm.stageCap());
         gg.drawString(main.font(), (fullChi ? "§a✔ " : "§c✘ ") + "斗气已满", rx, ry, 0xFFFFFF, false);
         ry += 10;
         gg.drawString(main.font(), (materialOk ? "§a✔ " : "§c✘ ") + "材料齐全", rx, ry, 0xFFFFFF, false);
