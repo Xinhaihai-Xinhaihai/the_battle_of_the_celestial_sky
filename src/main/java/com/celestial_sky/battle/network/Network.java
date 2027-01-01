@@ -44,6 +44,9 @@ public class Network {
         channel.registerMessage(id++, SoulPacket.class, SoulPacket::encode, SoulPacket::decode, SoulPacket::handle);
         channel.registerMessage(id++, SectMissionPacket.class, SectMissionPacket::encode, SectMissionPacket::decode, SectMissionPacket::handle);
         channel.registerMessage(id++, UpgradeSkillPacket.class, UpgradeSkillPacket::encode, UpgradeSkillPacket::decode, UpgradeSkillPacket::handle);
+        channel.registerMessage(id++, AlchemyActionPacket.class, AlchemyActionPacket::encode, AlchemyActionPacket::decode, AlchemyActionPacket::handle);
+        channel.registerMessage(id++, FlameCapturePacket.class, FlameCapturePacket::encode, FlameCapturePacket::decode, FlameCapturePacket::handle);
+        channel.registerMessage(id++, SoulRefinePacket.class, SoulRefinePacket::encode, SoulRefinePacket::decode, SoulRefinePacket::handle);
     }
 
     /** 每个玩家最近一次接受的客户端包序号：防止乱序/重放包导致状态回滚（2026-12-31 心海海要求） */
@@ -460,4 +463,90 @@ public class Network {
             ctx.get().setPacketHandled(true);
         }
     }
+
+
+    // ===== 客户端 → 服务端：炼药意图包（2027-01-02 新增） =====
+    public static class AlchemyActionPacket {
+        /** 0=选丹方 1=投入药材 2=切换火种 3=取消 */
+        public final int action;
+        public final String recipeId;
+        public final String itemId;
+        public final float fire;
+        public final String fireSource;
+        public final String flameId;
+
+        public AlchemyActionPacket(int action, String recipeId, String itemId, float fire, String fireSource, String flameId) {
+            this.action = action;
+            this.recipeId = recipeId == null ? "" : recipeId;
+            this.itemId = itemId == null ? "" : itemId;
+            this.fire = fire;
+            this.fireSource = fireSource == null ? "QI_FLAME" : fireSource;
+            this.flameId = flameId == null ? "" : flameId;
+        }
+
+        public static void encode(AlchemyActionPacket m, FriendlyByteBuf buf) {
+            buf.writeVarInt(m.action);
+            buf.writeUtf(m.recipeId); buf.writeUtf(m.itemId); buf.writeFloat(m.fire);
+            buf.writeUtf(m.fireSource); buf.writeUtf(m.flameId);
+        }
+
+        public static AlchemyActionPacket decode(FriendlyByteBuf buf) {
+            return new AlchemyActionPacket(buf.readVarInt(), buf.readUtf(), buf.readUtf(), buf.readFloat(),
+                    buf.readUtf(), buf.readUtf());
+        }
+
+        public static void handle(AlchemyActionPacket msg, Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> {
+                ServerPlayer p = ctx.get().getSender();
+                if (p == null) return;
+                switch (msg.action) {
+                    case 0 -> com.celestial_sky.battle.ability.AlchemyManager.selectRecipe(p, msg.recipeId);
+                    case 1 -> com.celestial_sky.battle.ability.AlchemyManager.addIngredient(p, msg.itemId, msg.fire);
+                    case 2 -> com.celestial_sky.battle.ability.AlchemyManager.switchFire(p, msg.fireSource, msg.flameId);
+                    case 3 -> com.celestial_sky.battle.ability.AlchemyManager.clear(p);
+                    default -> { }
+                }
+            });
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    // ===== 客户端 → 服务端：异火收服意图包（2027-01-02 新增） =====
+    public static class FlameCapturePacket {
+        public final String flameId;
+
+        public FlameCapturePacket(String flameId) { this.flameId = flameId == null ? "" : flameId; }
+
+        public static void encode(FlameCapturePacket m, FriendlyByteBuf buf) { buf.writeUtf(m.flameId); }
+        public static FlameCapturePacket decode(FriendlyByteBuf buf) { return new FlameCapturePacket(buf.readUtf()); }
+
+        public static void handle(FlameCapturePacket msg, Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> {
+                ServerPlayer p = ctx.get().getSender();
+                if (p == null) return;
+                com.celestial_sky.battle.ability.FlameManager.startCapture(p, msg.flameId);
+            });
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    // ===== 客户端 → 服务端：灵魂淬炼意图包（2027-01-02 新增） =====
+    public static class SoulRefinePacket {
+        public final float chiCost;
+
+        public SoulRefinePacket(float chiCost) { this.chiCost = chiCost; }
+
+        public static void encode(SoulRefinePacket m, FriendlyByteBuf buf) { buf.writeFloat(m.chiCost); }
+        public static SoulRefinePacket decode(FriendlyByteBuf buf) { return new SoulRefinePacket(buf.readFloat()); }
+
+        public static void handle(SoulRefinePacket msg, Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> {
+                ServerPlayer p = ctx.get().getSender();
+                if (p == null) return;
+                com.celestial_sky.battle.ability.SoulManager.attemptRefine(p, msg.chiCost);
+            });
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
 }

@@ -40,6 +40,28 @@ public class CelestialSkyAbilityCapability {
     public float chi = 100f;
     public float maxChi = 100f;
 
+    // ===== 2027-01-02 新增：炼药 / 异火 / 灵魂（独立子 Tag）=====
+    /** 炼药师等级 */
+    public com.celestial_sky.battle.registry.AlchemistRank alchemistRank = com.celestial_sky.battle.registry.AlchemistRank.NONE;
+    /** 灵魂境界：凡/灵/天/帝 */
+    public com.celestial_sky.battle.registry.SoulRealm soulRealm = com.celestial_sky.battle.registry.SoulRealm.FAN;
+    /** 灵魂境界细分：初/中/高/大圆满 0~3 */
+    public int soulSubStage = 0;
+    /** 灵魂淬炼进度（0~100，满 100 且为凡境可破灵境） */
+    public float soulProgress = 0f;
+    /** 当前激活的火种类型 */
+    public com.celestial_sky.battle.registry.FireSource activeFireSource = com.celestial_sky.battle.registry.FireSource.QI_FLAME;
+    /** 已收服的异火 id 列表 */
+    public List<String> ownedFlames = new ArrayList<>();
+    /** 当前激活的异火 id（为空则用斗气火焰） */
+    public String activeFlameId = "";
+    /** 已解锁丹方 id 列表 */
+    public List<String> unlockedRecipes = new ArrayList<>();
+    /** 各丹药服用冷却（毫秒时间戳） */
+    public Map<String, Long> pillCooldownUntil = new HashMap<>();
+    /** 服用次数（用于抗药性递减） */
+    public Map<String, Integer> pillUseCount = new HashMap<>();
+
     /** 技能等级（功法/斗技通用，1~10 级，2027-01-02 新增） */
     public Map<String, Integer> skillLevels = new HashMap<>();
 
@@ -167,6 +189,68 @@ public class CelestialSkyAbilityCapability {
         realm = realm.next();
         realmStage = 1;
         return true;
+    }
+
+    // ===== 2027-01-02 新增：炼药 / 异火 / 灵魂 业务方法 =====
+    /** 已解锁丹方 */
+    public boolean hasRecipe(String id) {
+        return unlockedRecipes.contains(id);
+    }
+
+    public void unlockRecipe(String id) {
+        if (!unlockedRecipes.contains(id)) unlockedRecipes.add(id);
+    }
+
+    /** 是否炼药师（有职业等级） */
+    public boolean isAlchemist() {
+        return alchemistRank != com.celestial_sky.battle.registry.AlchemistRank.NONE;
+    }
+
+    /** 是否有焚诀（焚诀 = 可进化特殊功法，可容纳多异火） */
+    public boolean hasFenJue() {
+        return learnedPassives.contains("fen_jue");
+    }
+
+    /** 是否拥有某异火 */
+    public boolean hasFlame(String flameId) {
+        return ownedFlames.contains(flameId);
+    }
+
+    /** 当前激活异火定义（未激活返回 null） */
+    public com.celestial_sky.battle.registry.HeavenlyFlame.FlameDef activeFlame() {
+        return com.celestial_sky.battle.registry.HeavenlyFlame.byId(activeFlameId);
+    }
+
+    /** 当前火种的品质上限修正（异火用异火表，其余用 FireSource） */
+    public int flameQualityBonus() {
+        var f = activeFlame();
+        if (activeFireSource == com.celestial_sky.battle.registry.FireSource.HEAVENLY_FLAME && f != null) return f.qualityBonus;
+        return activeFireSource.qualityBonus;
+    }
+
+    /** 当前火种的稳定度 */
+    public float fireStability() {
+        var f = activeFlame();
+        if (activeFireSource == com.celestial_sky.battle.registry.FireSource.HEAVENLY_FLAME && f != null) return f.stability;
+        return activeFireSource.stability;
+    }
+
+    /** 当前火种的炼制速度 */
+    public float fireSpeed() {
+        var f = activeFlame();
+        if (activeFireSource == com.celestial_sky.battle.registry.FireSource.HEAVENLY_FLAME && f != null) return f.speed;
+        return activeFireSource.speed;
+    }
+
+    /** 是否处于丹药冷却中（毫秒时间戳 now） */
+    public boolean isPillOnCooldown(String recipeId, long now) {
+        return pillCooldownUntil.getOrDefault(recipeId, 0L) > now;
+    }
+
+    /** 服用某丹药后的抗药性倍数（服用次数越多，效果越低，最少 0.3） */
+    public float pillResistanceFactor(String recipeId) {
+        int n = pillUseCount.getOrDefault(recipeId, 0);
+        return Math.max(0.3f, 1.0f - n * 0.15f);
     }
 
     /** 当前境界的斗气形态标志（2027-01-02 新增） */
@@ -448,7 +532,95 @@ public class CelestialSkyAbilityCapability {
         CompoundTag cd = new CompoundTag();
         for (Map.Entry<String, Long> e : cooldownUntil.entrySet()) cd.putLong(e.getKey(), e.getValue());
         tag.put("Cooldowns", cd);
+        // 2027-01-02 新增：修炼/炼药/异火/灵魂 四个子 Tag，各自独立 dataVersion，互不扁平混写
+        tag.put("cultivation", saveCultivationSub());
+        tag.put("alchemy", saveAlchemySub());
+        tag.put("flames", saveFlamesSub());
+        tag.put("soul", saveSoulSub());
         return tag;
+    }
+
+    // ===== 子 Tag 读写（2027-01-02）=====
+    private CompoundTag saveCultivationSub() {
+        CompoundTag c = new CompoundTag();
+        c.putInt("dataVersion", 1);
+        c.putString("realm", realm.name());
+        c.putInt("stage", realmStage);
+        c.putString("qiForm", qiForm().name());
+        return c;
+    }
+
+    private CompoundTag saveAlchemySub() {
+        CompoundTag c = new CompoundTag();
+        c.putInt("dataVersion", 1);
+        c.putString("alchemistRank", alchemistRank.name());
+        c.putString("activeFireSource", activeFireSource.name());
+        ListTag rec = new ListTag();
+        for (String r : unlockedRecipes) rec.add(net.minecraft.nbt.StringTag.valueOf(r));
+        c.put("unlockedRecipes", rec);
+        CompoundTag cd = new CompoundTag();
+        for (Map.Entry<String, Long> e : pillCooldownUntil.entrySet()) cd.putLong(e.getKey(), e.getValue());
+        c.put("pillCooldownUntil", cd);
+        CompoundTag uc = new CompoundTag();
+        for (Map.Entry<String, Integer> e : pillUseCount.entrySet()) uc.putInt(e.getKey(), e.getValue());
+        c.put("pillUseCount", uc);
+        return c;
+    }
+
+    private CompoundTag saveFlamesSub() {
+        CompoundTag c = new CompoundTag();
+        c.putInt("dataVersion", 1);
+        ListTag fl = new ListTag();
+        for (String f : ownedFlames) fl.add(net.minecraft.nbt.StringTag.valueOf(f));
+        c.put("ownedFlames", fl);
+        c.putString("activeFlameId", activeFlameId == null ? "" : activeFlameId);
+        return c;
+    }
+
+    private CompoundTag saveSoulSub() {
+        CompoundTag c = new CompoundTag();
+        c.putInt("dataVersion", 1);
+        c.putString("soulRealm", soulRealm.name());
+        c.putInt("soulSubStage", soulSubStage);
+        c.putFloat("soulProgress", soulProgress);
+        return c;
+    }
+
+    /** 读取子 Tag（缺字段补默认值，不因旧档缺新字段而崩） */
+    private void loadSubTags(CompoundTag tag) {
+        CompoundTag c = tag.getCompound("cultivation");
+        if (!c.isEmpty()) {
+            try { realm = com.celestial_sky.battle.registry.Realm.byName(c.getString("realm")); } catch (Exception ignored) {}
+            realmStage = Math.max(1, Math.min(realm.stageCap(), c.getInt("stage")));
+        }
+        CompoundTag a = tag.getCompound("alchemy");
+        if (!a.isEmpty()) {
+            alchemistRank = com.celestial_sky.battle.registry.AlchemistRank.byName(a.getString("alchemistRank"));
+            activeFireSource = com.celestial_sky.battle.registry.FireSource.valueOf(
+                    a.contains("activeFireSource") ? a.getString("activeFireSource") : "QI_FLAME");
+            unlockedRecipes.clear();
+            ListTag rec = a.getList("unlockedRecipes", 8);
+            for (int i = 0; i < rec.size(); i++) unlockedRecipes.add(rec.getString(i));
+            pillCooldownUntil.clear();
+            CompoundTag cd = a.getCompound("pillCooldownUntil");
+            for (String k : cd.getAllKeys()) pillCooldownUntil.put(k, cd.getLong(k));
+            pillUseCount.clear();
+            CompoundTag uc = a.getCompound("pillUseCount");
+            for (String k : uc.getAllKeys()) pillUseCount.put(k, uc.getInt(k));
+        }
+        CompoundTag f = tag.getCompound("flames");
+        if (!f.isEmpty()) {
+            ownedFlames.clear();
+            ListTag fl = f.getList("ownedFlames", 8);
+            for (int i = 0; i < fl.size(); i++) ownedFlames.add(fl.getString(i));
+            activeFlameId = f.getString("activeFlameId");
+        }
+        CompoundTag so = tag.getCompound("soul");
+        if (!so.isEmpty()) {
+            soulRealm = com.celestial_sky.battle.registry.SoulRealm.byName(so.getString("soulRealm"));
+            soulSubStage = Math.max(0, Math.min(3, so.getInt("soulSubStage")));
+            soulProgress = Math.max(0f, Math.min(100f, so.getFloat("soulProgress")));
+        }
     }
 
     public void load(CompoundTag tag) {
@@ -475,6 +647,7 @@ public class CelestialSkyAbilityCapability {
         CompoundTag lvTag = tag.getCompound("SkillLevels");
         for (String k : lvTag.getAllKeys()) skillLevels.put(k, lvTag.getInt(k));
         migrate(tag.contains("DataVersion") ? tag.getInt("DataVersion") : tag.getInt("dataVersion"));
+        loadSubTags(tag);
         try {
             realm = Realm.valueOf(tag.getString("Realm"));
         } catch (Exception e) {

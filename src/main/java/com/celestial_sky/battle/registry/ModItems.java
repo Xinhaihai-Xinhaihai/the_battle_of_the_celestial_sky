@@ -92,6 +92,42 @@ public class ModItems {
             () -> new DifferentFireItem(new Item.Properties().stacksTo(16).fireResistant()));
     public static final RegistryObject<Item> SECT_TOKEN = ITEMS.register("sect_token", SectTokenItem::new);
 
+    /** 火晶（炼丹/突破材料，2027-01-02 新增） */
+    public static final RegistryObject<Item> FIRE_CRYSTAL = ITEMS.register("fire_crystal",
+            () -> new Item(new Item.Properties().fireResistant()));
+
+    /** 凝气丹（斗之气九段→斗者用，2027-01-02 新增） */
+    public static final RegistryObject<Item> NING_QI_DAN = ITEMS.register("ning_qi_dan",
+            () -> new PillItem(Attr.FIRE));
+
+    /** 一品止血丹（2027-01-02 新增，炼药产出） */
+    public static final RegistryObject<Item> ZHIXUE_DAN = ITEMS.register("zhixue_dan",
+            () -> new com.celestial_sky.battle.items.CraftedPillItem("zhixue_dan", "止血丹", 1,
+                    "快速止血、外伤恢复", new Item.Properties()));
+
+    /** 二品回血丹 */
+    public static final RegistryObject<Item> HUIXUE_DAN = ITEMS.register("huixue_dan",
+            () -> new com.celestial_sky.battle.items.CraftedPillItem("huixue_dan", "回血丹", 2,
+                    "刺激造血、大量失血急救", new Item.Properties()));
+
+    /** 四品紫心破障丹（大斗师级别提升一星） */
+    public static final RegistryObject<Item> ZIXIN_POZHANG_DAN = ITEMS.register("zixin_pozhang_dan",
+            () -> new com.celestial_sky.battle.items.CraftedPillItem("zixin_pozhang", "紫心破障丹", 4,
+                    "大斗师级别提升一星", new Item.Properties()));
+
+    /** 五品回气散（占位未解锁） */
+    public static final RegistryObject<Item> HUIQI_SAN = ITEMS.register("huiqi_san",
+            () -> new PillItem(Attr.FIRE));
+
+    /** 七品破宗丹（占位未解锁） */
+    public static final RegistryObject<Item> POZONG_DAN = ITEMS.register("pozong_dan",
+            () -> new PillItem(Attr.FIRE));
+
+    /** 药鼎（可放置方块物品，2027-01-02 新增） */
+    public static final RegistryObject<Item> MEDICINE_DING = ITEMS.register("medicine_ding",
+            () -> new net.minecraft.world.item.BlockItem(com.celestial_sky.battle.registry.ModBlocks.MEDICINE_DING.get(),
+                    new Item.Properties()));
+
     static {
         for (Skill s : Skills.ALL) {
             SCROLLS.add(ITEMS.register("scroll_" + s.key, () -> new SkillScrollItem(s.key)));
@@ -121,6 +157,14 @@ public class ModItems {
                 output.accept(SCHOOL_CHOICE.get());
                 output.accept(IDENTITY_COMPASS.get());
                 output.accept(SECT_TOKEN.get());
+                output.accept(FIRE_CRYSTAL.get());
+                output.accept(NING_QI_DAN.get());
+                output.accept(ZHIXUE_DAN.get());
+                output.accept(HUIXUE_DAN.get());
+                output.accept(ZIXIN_POZHANG_DAN.get());
+                output.accept(HUIQI_SAN.get());
+                output.accept(POZONG_DAN.get());
+                output.accept(MEDICINE_DING.get());
             })
             .build());
 }

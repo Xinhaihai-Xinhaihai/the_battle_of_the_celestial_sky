@@ -15,6 +15,12 @@ public class ModBlocks {
     public static final DeferredRegister<Block> BLOCKS =
             DeferredRegister.create(ForgeRegistries.BLOCKS, TheBattleOfTheCelestialSky.MOD_ID);
 
+    /** 药鼎（2027-01-02 新增） */
+    public static final RegistryObject<Block> MEDICINE_DING = BLOCKS.register("medicine_ding",
+            () -> new com.celestial_sky.battle.blocks.MedicineDingBlock(
+                    BlockBehaviour.Properties.copy(net.minecraft.world.level.block.Blocks.STONE)
+                            .strength(3.0f).sound(net.minecraft.world.level.block.SoundType.METAL)));
+
     public static final RegistryObject<Block> CUSHION = BLOCKS.register("cushion", () ->
             new CushionBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.WOOL)

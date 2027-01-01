@@ -36,6 +36,7 @@ public class CultivationMainScreen extends Screen {
     private SkillPage skillPage;
     private BreakthroughPage breakthroughPage;
     private IdentityPage identityPage;
+    private AlchemyPage alchemyPage;
 
     public CultivationMainScreen() {
         super(Component.literal("斗破苍穹 · 修炼系统"));
@@ -68,10 +69,12 @@ public class CultivationMainScreen extends Screen {
         if (skillPage == null) skillPage = new SkillPage(this);
         if (breakthroughPage == null) breakthroughPage = new BreakthroughPage(this);
         if (identityPage == null) identityPage = new IdentityPage(this);
+        if (alchemyPage == null) alchemyPage = new AlchemyPage(this);
         cultivationPage.layout(contentX, contentY, contentW, contentH);
         skillPage.layout(contentX, contentY, contentW, contentH);
         breakthroughPage.layout(contentX, contentY, contentW, contentH);
         identityPage.layout(contentX, contentY, contentW, contentH);
+        alchemyPage.layout(contentX, contentY, contentW, contentH);
     }
 
     @Override
@@ -104,6 +107,7 @@ public class CultivationMainScreen extends Screen {
             case 1 -> skillPage.render(gg, mouseX, mouseY);
             case 2 -> breakthroughPage.render(gg, mouseX, mouseY);
             case 3 -> identityPage.render(gg, mouseX, mouseY);
+            case 4 -> alchemyPage.render(gg, mouseX, mouseY);
         }
 
         super.render(gg, mouseX, mouseY, partialTick);
@@ -160,11 +164,11 @@ public class CultivationMainScreen extends Screen {
 
     /** 固定左侧导航栏：四个功能按钮，选中金色高亮发光 */
     private void renderNavBar(GuiGraphics gg, int mouseX, int mouseY) {
-        String[] labels = {"功法", "斗技", "突破", "身份"};
-        String[] icons = {"✦", "⚔", "⚡", "☯"};
+        String[] labels = {"功法", "斗技", "突破", "身份", "炼药"};
+        String[] icons = {"✦", "⚔", "⚡", "☯", "⚗"};
         int btnW = navW;
         int btnH = Math.max(30, navH - 8);
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 5; i++) {
             int by = navY + i * navH;
             boolean sel = page == i;
             boolean hover = mouseX >= navX && mouseX <= navX + btnW && mouseY >= by && mouseY <= by + btnH;
@@ -191,7 +195,7 @@ public class CultivationMainScreen extends Screen {
     public boolean mouseClicked(double mx, double my, int button) {
         if (button == 0) {
             // 左侧导航点击：切换页面
-            for (int i = 0; i < 4; i++) {
+            for (int i = 0; i < 5; i++) {
                 int by = navY + i * navH;
                 int btnH = Math.max(30, navH - 8);
                 if (mx >= navX && mx <= navX + navW && my >= by && my <= by + btnH) {
@@ -206,6 +210,7 @@ public class CultivationMainScreen extends Screen {
                     case 1 -> { if (skillPage.mouseClicked(mx, my, button)) return true; }
                     case 2 -> { if (breakthroughPage.mouseClicked(mx, my, button)) return true; }
                     case 3 -> { if (identityPage.mouseClicked(mx, my, button)) return true; }
+                    case 4 -> { if (alchemyPage.mouseClicked(mx, my, button)) return true; }
                 }
             }
         }
@@ -220,6 +225,7 @@ public class CultivationMainScreen extends Screen {
                 case 1 -> { if (skillPage.mouseScrolled(mx, my, delta)) return true; }
                 case 2 -> { if (breakthroughPage.mouseScrolled(mx, my, delta)) return true; }
                 case 3 -> { if (identityPage.mouseScrolled(mx, my, delta)) return true; }
+                case 4 -> { if (alchemyPage.mouseScrolled(mx, my, delta)) return true; }
             }
         }
         return super.mouseScrolled(mx, my, delta);
