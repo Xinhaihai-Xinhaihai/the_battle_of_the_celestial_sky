@@ -27,9 +27,6 @@ public class IdentityScreen extends Screen {
     private int talentIdx = 0;
     private int attrIdx = 0;
 
-    /** 当前展开的选择弹层：-1 无，0 性别，1 出身，2 天赋，3 属性 */
-    private int openPicker = -1;
-    private int pickerScroll = 0;
 
     private int px, py, pw, ph;
 
@@ -110,32 +107,42 @@ public class IdentityScreen extends Screen {
         drawCard(gg, cardX, cardY + (cardH + cardGap) * 3, cardW, cardH, 3, "斗气属性",
                 IdentityData.ATTRS[attrIdx].title() + "系", attrDesc(IdentityData.ATTRS[attrIdx]), mx, my);
 
-        // 右侧命牌介绍面板
+        // 右侧命牌介绍面板（文字自适应：长文自动截断到面板内，行距随缩放）
         int infoX = px + (int) (690 * s);
         int infoY = py + (int) (70 * s);
         int infoW = (int) (250 * s);
         int infoH = (int) (232 * s);
         gg.fill(infoX, infoY, infoX + infoW, infoY + infoH, PANEL_BG);
         gg.renderOutline(infoX, infoY, infoW, infoH, GOLD_DIM);
-        gg.drawString(font, "§6◆ 命牌介绍", infoX + 12, infoY + 10, TEXT_GOLD, true);
+        int pad = Math.max(6, (int) (12 * s));
+        gg.drawString(font, "§6◆ 命牌介绍", infoX + pad, infoY + (int) (10 * s), TEXT_GOLD, true);
 
-        int ty = infoY + 30;
-        for (var line : font.split(Component.literal("§7" + identityIntro()), infoW - 24)) {
-            gg.drawString(font, line, infoX + 12, ty, TEXT_DIM, false);
-            ty += 11;
+        int lineH = Math.max(8, (int) (11 * s));
+        int textBottom = infoY + (int) (infoH * 0.50f);
+        int ty = infoY + (int) (30 * s);
+        List<net.minecraft.util.FormattedCharSequence> lines =
+                font.split(Component.literal("§7" + identityIntro()), infoW - pad * 2);
+        int maxLines = Math.max(1, (textBottom - ty) / lineH);
+        int drawn = 0;
+        for (var line : lines) {
+            if (drawn >= maxLines) break;
+            gg.drawString(font, line, infoX + pad, ty, TEXT_DIM, false);
+            ty += lineH;
+            drawn++;
         }
 
-        // 当前选择汇总
-        ty = infoY + (int) (infoH * 0.52f);
-        gg.drawString(font, "§6──── 当前选择 ────", infoX + 12, ty, TEXT_GOLD, false);
-        ty += 14;
-        gg.drawString(font, "§7性别：§f" + IdentityData.GENDERS[genderIdx], infoX + 12, ty, TEXT_MAIN, false);
-        ty += 14;
-        gg.drawString(font, "§7出身：§f" + IdentityData.ORIGINS[originIdx], infoX + 12, ty, TEXT_MAIN, false);
-        ty += 14;
-        gg.drawString(font, "§7天赋：§f" + IdentityData.TALENTS[talentIdx], infoX + 12, ty, TEXT_MAIN, false);
-        ty += 14;
-        gg.drawString(font, "§7斗气属性：§f" + IdentityData.ATTRS[attrIdx].title() + "系", infoX + 12, ty,
+        // 当前选择汇总（贴面板底部，行高自适应）
+        int sumLineH = Math.max(9, (int) (13 * s));
+        int sumTy = textBottom + (int) (8 * s);
+        gg.drawString(font, "§6──── 当前选择 ────", infoX + pad, sumTy, TEXT_GOLD, false);
+        sumTy += sumLineH;
+        gg.drawString(font, "§7性别：§f" + IdentityData.GENDERS[genderIdx], infoX + pad, sumTy, TEXT_MAIN, false);
+        sumTy += sumLineH;
+        gg.drawString(font, "§7出身：§f" + IdentityData.ORIGINS[originIdx], infoX + pad, sumTy, TEXT_MAIN, false);
+        sumTy += sumLineH;
+        gg.drawString(font, "§7天赋：§f" + IdentityData.TALENTS[talentIdx], infoX + pad, sumTy, TEXT_MAIN, false);
+        sumTy += sumLineH;
+        gg.drawString(font, "§7斗气属性：§f" + IdentityData.ATTRS[attrIdx].title() + "系", infoX + pad, sumTy,
                 IdentityData.ATTRS[attrIdx].color(), false);
 
         // 底部按钮
@@ -165,8 +172,6 @@ public class IdentityScreen extends Screen {
                 backY + backH / 2 - 4, 0xFF9FC4FF, false);
 
         // 弹层选择
-        if (openPicker >= 0) drawPicker(gg, mx, my, s);
-
         super.render(gg, mx, my, pt);
     }
 
@@ -238,6 +243,7 @@ public class IdentityScreen extends Screen {
 
         gg.drawString(font, "§7" + label + "：§f§l" + value, x + 34, y + 10, TEXT_MAIN, true);
         gg.drawString(font, "§7" + desc, x + 34, y + 30, TEXT_DIM, false);
+        gg.drawString(font, "§8滚轮切换", x + 34, y + h - 13, 0xFF5A6480, false);
 
         // 右侧选中圆点 / 勾
         int cx = x + w - 22, cy = y + h / 2;
@@ -245,87 +251,63 @@ public class IdentityScreen extends Screen {
         gg.drawString(font, "§6✓", cx - 4, cy - 5, GOLD, true);
     }
 
-    /** 弹层：列出当前项的选项（可滚动、点击选择） */
-    private void drawPicker(GuiGraphics gg, int mx, int my, float s) {
-        List<String> opts = new ArrayList<>();
-        int cur = 0;
-        switch (openPicker) {
-            case 0: for (String g : IdentityData.GENDERS) opts.add(g); cur = genderIdx; break;
-            case 1: for (String o : IdentityData.ORIGINS) opts.add(o); cur = originIdx; break;
-            case 2: for (String t : IdentityData.TALENTS) opts.add(t); cur = talentIdx; break;
-            case 3: for (Attr a : IdentityData.ATTRS) opts.add(a.title() + "系"); cur = attrIdx; break;
-        }
-        int rowH = (int) (20 * s);
-        int listW = (int) (300 * s);
-        int maxRows = Math.min(opts.size(), 9);
-        int listH = maxRows * rowH + 12;
-        int lx = px + pw / 2 - listW / 2;
-        int ly = py + (int) (ph / 2 - listH / 2);
+    // ==================== 交互 ====================
+    /** 卡片对应选项总数 */
+    private int optionCount(int card) {
+        return switch (card) {
+            case 0 -> IdentityData.GENDERS.length;
+            case 1 -> IdentityData.ORIGINS.length;
+            case 2 -> IdentityData.TALENTS.length;
+            default -> IdentityData.ATTRS.length;
+        };
+    }
 
-        gg.fill(lx, ly, lx + listW, ly + listH, 0xF0080C18);
-        gg.renderOutline(lx, ly, listW, listH, GOLD);
+    /** 卡片对应当前选中下标 */
+    private int selectedOf(int card) {
+        return switch (card) {
+            case 0 -> genderIdx;
+            case 1 -> originIdx;
+            case 2 -> talentIdx;
+            default -> attrIdx;
+        };
+    }
 
-        int start = Math.max(0, Math.min(pickerScroll, opts.size() - maxRows));
-        for (int i = 0; i < maxRows && start + i < opts.size(); i++) {
-            int idx = start + i;
-            int ry = ly + 6 + i * rowH;
-            boolean hover = inRect(mx, my, lx + 4, ry, listW - 8, rowH - 2);
-            boolean selected = idx == cur;
-            gg.fill(lx + 4, ry, lx + listW - 4, ry + rowH - 2,
-                    selected ? 0x66FFD24A : (hover ? 0x55202C4A : 0x00181E30));
-            gg.drawString(font, (selected ? "§6" : "§f") + opts.get(idx), lx + 12, ry + 6,
-                    selected ? GOLD : TEXT_MAIN, selected);
-            if (selected) gg.drawString(font, "§6✓", lx + listW - 20, ry + 6, GOLD, true);
+    /** 设置卡片选中项 */
+    private void selectOf(int card, int idx) {
+        switch (card) {
+            case 0 -> genderIdx = idx;
+            case 1 -> originIdx = idx;
+            case 2 -> talentIdx = idx;
+            default -> attrIdx = idx;
         }
     }
 
-    // ==================== 交互 ====================
-    @Override
-    public boolean mouseClicked(double mx, double my, int btn) {
-        float s = pw / 960f;
-        if (openPicker >= 0) {
-            // 点击弹层行
-            List<String> opts = new ArrayList<>();
-            switch (openPicker) {
-                case 0: for (String g : IdentityData.GENDERS) opts.add(g); break;
-                case 1: for (String o : IdentityData.ORIGINS) opts.add(o); break;
-                case 2: for (String t : IdentityData.TALENTS) opts.add(t); break;
-                case 3: for (Attr a : IdentityData.ATTRS) opts.add(a.title() + "系"); break;
-            }
-            int rowH = (int) (20 * s);
-            int listW = (int) (300 * s);
-            int maxRows = Math.min(opts.size(), 9);
-            int listH = maxRows * rowH + 12;
-            int lx = px + pw / 2 - listW / 2;
-            int ly = py + (int) (ph / 2 - listH / 2);
-            int start = Math.max(0, Math.min(pickerScroll, opts.size() - maxRows));
-            for (int i = 0; i < maxRows && start + i < opts.size(); i++) {
-                int ry = ly + 6 + i * rowH;
-                if (inRect((int) mx, (int) my, lx + 4, ry, listW - 8, rowH - 2)) {
-                    int picked = start + i;
-                    switch (openPicker) {
-                        case 0 -> genderIdx = picked;
-                        case 1 -> originIdx = picked;
-                        case 2 -> talentIdx = picked;
-                        case 3 -> attrIdx = picked;
-                    }
-                    openPicker = -1;
-                    return true;
-                }
-            }
-            openPicker = -1; // 点外面关掉
-            return true;
-        }
+    /** 卡片循环切换：dir = +1 下一个，-1 上一个 */
+    private void cycle(int card, int dir) {
+        int n = optionCount(card);
+        if (n <= 0) return;
+        int cur = selectedOf(card);
+        selectOf(card, ((cur + dir) % n + n) % n);
+    }
 
+    private boolean cardInRect(int i, int mx, int my, float s) {
         int cardX = px + (int) (300 * s);
         int cardW = (int) (360 * s);
         int cardH = (int) (66 * s);
         int cardGap = (int) (14 * s);
         int cardY = py + (int) (96 * s);
+        return inRect(mx, my, cardX, cardY + (cardH + cardGap) * i, cardW, cardH);
+    }
+
+    @Override
+    public boolean mouseClicked(double mx, double my, int btn) {
+        float s = pw / 960f;
+        int ix = (int) mx, iy = (int) my;
+
+        // 点卡片：左键切到下一个，右键切回上一个
         for (int i = 0; i < 4; i++) {
-            if (inRect((int) mx, (int) my, cardX, cardY + (cardH + cardGap) * i, cardW, cardH)) {
-                openPicker = i;
-                pickerScroll = 0;
+            if (cardInRect(i, ix, iy, s)) {
+                cycle(i, btn == 1 ? -1 : 1);
                 return true;
             }
         }
@@ -334,7 +316,7 @@ public class IdentityScreen extends Screen {
         int btnH = (int) (30 * s);
         int bx = px + pw / 2 - btnW / 2;
         int by = py + ph - (int) (66 * s);
-        if (inRect((int) mx, (int) my, bx, by, btnW, btnH)) {
+        if (inRect(ix, iy, bx, by, btnW, btnH)) {
             Network.channel.sendToServer(new Network.IdentityPacket(
                     IdentityData.GENDERS[genderIdx], IdentityData.ORIGINS[originIdx],
                     IdentityData.TALENTS[talentIdx], IdentityData.ATTRS[attrIdx].name()));
@@ -346,18 +328,25 @@ public class IdentityScreen extends Screen {
         int backH = (int) (24 * s);
         int backX = px + pw / 2 - backW / 2;
         int backY = by + btnH + (int) (8 * s);
-        if (inRect((int) mx, (int) my, backX, backY, backW, backH)) {
+        if (inRect(ix, iy, backX, backY, backW, backH)) {
             onClose();
             return true;
         }
         return super.mouseClicked(mx, my, btn);
     }
 
+    /** 滚轮选择：鼠标悬停在哪张卡片上就切哪张卡片的选项 */
     @Override
     public boolean mouseScrolled(double mx, double my, double delta) {
-        if (openPicker >= 0) {
-            pickerScroll = Math.max(0, pickerScroll - (int) Math.signum(delta));
-            return true;
+        if (delta == 0) return super.mouseScrolled(mx, my, delta);
+        float s = pw / 960f;
+        int ix = (int) mx, iy = (int) my;
+        int dir = delta > 0 ? -1 : 1; // 滚轮向上 = 上一个
+        for (int i = 0; i < 4; i++) {
+            if (cardInRect(i, ix, iy, s)) {
+                cycle(i, dir);
+                return true;
+            }
         }
         return super.mouseScrolled(mx, my, delta);
     }
