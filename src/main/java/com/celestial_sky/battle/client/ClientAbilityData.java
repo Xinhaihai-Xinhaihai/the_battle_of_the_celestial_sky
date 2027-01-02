@@ -5,6 +5,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 
 /** 客户端本地缓存的技能状态（服务端 AbilityStatePacket 同步过来） */
+import net.minecraft.world.phys.Vec3;
+
 public class ClientAbilityData {
     public static final CelestialSkyAbilityCapability CAP = new CelestialSkyAbilityCapability();
     /** 当前选中的斗技槽（V 切换的就是这个） */
@@ -48,6 +50,6 @@ public class ClientAbilityData {
 
     /** 收到服务端广播的斗技特效包 */
     public static void onVfx(com.celestial_sky.battle.network.Network.VfxPacket msg) {
-        ClientSkillVfx.spawn(msg.skillKey, msg.x, msg.y, msg.z, msg.charge);
+        ClientSkillVfx.spawn(msg.skillKey, msg.x, msg.y, msg.z, msg.charge, new Vec3(msg.lx, msg.ly, msg.lz));
     }
 }
