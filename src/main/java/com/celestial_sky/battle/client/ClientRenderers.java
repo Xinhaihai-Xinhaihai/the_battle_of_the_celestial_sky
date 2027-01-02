@@ -22,5 +22,7 @@ public class ClientRenderers {
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntityTypes.SEAT.get(), NoopRenderer::new);
+        // 佛怒火莲：投射物本身无模型（粒子+billboard vfx 呈现），这里用 NoopRenderer 兜底避免崩溃
+        event.registerEntityRenderer(ModEntityTypes.FLAME_LOTUS.get(), NoopRenderer::new);
     }
 }

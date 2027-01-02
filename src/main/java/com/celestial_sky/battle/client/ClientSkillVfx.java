@@ -102,8 +102,7 @@ public class ClientSkillVfx {
         return new ResourceLocation(TheBattleOfTheCelestialSky.MOD_ID, "textures/vfx/" + name + ".png");
     }
 
-    /**
-     * 万剑归宗：ring=true 时生成一圈围人铁剑；否则生成一拨朝准心飞去的铁剑，
+    /** 万剑归宗：ring=true 时生成一圈围人铁剑；否则生成一拨朝准心飞去的铁剑，
      * charge 越大剑越多、飞得越远。
      */
     public static void spawnWanJian(Vec3 origin, Vec3 aim, float charge, boolean ring) {
@@ -134,6 +133,20 @@ public class ClientSkillVfx {
             int duration = 10 + (int) (charge * 6);
             float scale = 0.7f + random.nextFloat() * 0.3f + charge * 0.2f;
             SWORDS.add(new SwordEffect(start, direction, side, up, targetDist, delay, duration, scale));
+        }
+    }
+
+    /** 佛怒火莲：蓄力期间掌心火旋涡 + 外环火莲；命中后由服务端 VfxPacket 再次触发 lotus_burst 爆炸图。 */
+    public static void spawnFlameLotusCharge(Vec3 origin, Vec3 aim, float charge, boolean ring) {
+        if (ring) {
+            // 蓄力开始：掌心一圈火莲
+            ACTIVE.add(new Effect(vfx("lotus_burst"), origin.add(0, 1.0, 0), 1.1f + charge * 0.5f, 14, 0.05f));
+            return;
+        }
+        // 蓄力期间：周期性补粒子，越多越密
+        int count = 3 + Math.round(charge * 4f);
+        for (int i = 0; i < count; i++) {
+            ACTIVE.add(new Effect(vfx("fire_explosion_burst"), origin.add(0, 0.9 + i * 0.08, 0), 0.8f + charge * 0.5f, 10, 0.08f + charge * 0.05f));
         }
     }
 

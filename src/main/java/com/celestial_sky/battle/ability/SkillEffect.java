@@ -1,6 +1,7 @@
 package com.celestial_sky.battle.ability;
 
 import com.celestial_sky.battle.TheBattleOfTheCelestialSky;
+import com.celestial_sky.battle.entity.FlameLotusProjectile;
 import com.celestial_sky.battle.registry.Attr;
 import com.celestial_sky.battle.registry.Skill;
 import net.minecraft.core.particles.ParticleTypes;
@@ -74,6 +75,15 @@ public class SkillEffect {
 
         // ===== 蓄力/范围光效：玩家前方光柱 + 环形冲击波 =====
         spawnBurst(level, skill.attr, pos, powerBoost);
+
+        // ===== 佛怒火莲：发射投射物（远程爆炸），跳过原有的前方近身伤害 =====
+        if ("flame_lotus_fury".equals(skill.key)) {
+            FlameLotusProjectile lotus = new FlameLotusProjectile(level, player, Math.max(0f, Math.min(1f, chargeRatio)));
+            lotus.shootFrom(player);
+            level.playSound(null, player.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 1.1f, 0.72f);
+            level.playSound(null, player.blockPosition(), SoundEvents.EVOKER_CAST_SPELL, SoundSource.PLAYERS, 0.8f, 1.35f);
+            return; // 不走原 dealDamage 近身范围判定
+        }
 
         // ===== 伤害判定（只有主动斗技且 power > 0 的才打伤害） =====
         if (!skill.isPassive() && skill.power > 0) {

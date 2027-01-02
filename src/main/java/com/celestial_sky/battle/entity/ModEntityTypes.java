@@ -18,4 +18,13 @@ public class ModEntityTypes {
                     .clientTrackingRange(10)
                     .updateInterval(20)
                     .build(TheBattleOfTheCelestialSky.MOD_ID + ":seat"));
+
+    /** 佛怒火莲：蓄力后沿准心飞出的异火莲花，命中生物/方块爆炸（2027-01-02 新增） */
+    public static final RegistryObject<EntityType<FlameLotusProjectile>> FLAME_LOTUS =
+            ENTITIES.register("flame_lotus", () -> EntityType.Builder.<FlameLotusProjectile>of(
+                            FlameLotusProjectile::new, MobCategory.MISC)
+                    .sized(0.9f, 0.9f)
+                    .clientTrackingRange(64)
+                    .updateInterval(1)
+                    .build(TheBattleOfTheCelestialSky.MOD_ID + ":flame_lotus"));
 }

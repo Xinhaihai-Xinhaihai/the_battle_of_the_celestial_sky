@@ -62,16 +62,18 @@ public class ClientEvents {
         if (chargeSkill && KeyMappings.CAST.isDown() && mc.screen == null) {
             Vec3 origin = mc.player.position();
             Vec3 aim = mc.player.getEyePosition().add(mc.player.getLookAngle().scale(8.0));
-            // 蓄力开始：先放一圈围人剑
+            // 蓄力开始：按技能分发（万剑归宗围剑 / 佛怒火莲掌心火旋涡）
             if (!ClientAbilityData.chargeRingSent) {
                 ClientAbilityData.chargeRingSent = true;
-                ClientSkillVfx.spawnWanJian(origin, aim, 0f, true);
+                if ("flame_lotus_fury".equals(sel.key)) ClientSkillVfx.spawnFlameLotusCharge(origin, aim, 0f, true);
+                else ClientSkillVfx.spawnWanJian(origin, aim, 0f, true);
             }
-            // 蓄力期间：每隔几秒补一拨朝准心飞去的剑，蓄力越久剑越多
+            // 蓄力期间：每隔几秒补一拨技能专属粒子/剑，蓄力越久越强
             if (ClientAbilityData.chargingTicks % 6 == 0) {
                 float p = sel.chargeSeconds > 0
                         ? Math.min(1f, ClientAbilityData.chargingTicks / (float) (sel.chargeSeconds * 20)) : 1f;
-                ClientSkillVfx.spawnWanJian(origin, aim, p, false);
+                if ("flame_lotus_fury".equals(sel.key)) ClientSkillVfx.spawnFlameLotusCharge(origin, aim, p, false);
+                else ClientSkillVfx.spawnWanJian(origin, aim, p, false);
             }
             if (ClientAbilityData.chargingTicks >= 0) ClientAbilityData.chargingTicks++;
             int need = (int) Math.round(sel.chargeSeconds * 20);
