@@ -27,6 +27,8 @@ public class HerbBlocks {
     public static final Map<String, RegistryObject<Block>> HERB_BLOCKS = new LinkedHashMap<>();
     /** 药材物品 → 对应丛方块，用于灵田右键种植 */
     private static final Map<net.minecraft.world.item.Item, RegistryObject<Block>> PLANTABLES = new HashMap<>();
+    /** 药材物品注册项 → 丛方块注册项（注册期间不可调用 RegistryObject.get()，运行时再解析） */
+    private static final Map<RegistryObject<net.minecraft.world.item.Item>, RegistryObject<Block>> PLANTABLE_REFS = new LinkedHashMap<>();
 
     /** 种植结果 */
     public record Plantable(RegistryObject<Block> block) { }
@@ -83,7 +85,7 @@ public class HerbBlocks {
                             .offsetType(BlockBehaviour.OffsetType.XZ)));
             HERB_BLOCKS.put(id, ro);
             var itemRo = ModItems.HERBS.get(id);
-            if (itemRo != null) PLANTABLES.put(itemRo.get(), ro);
+            if (itemRo != null) PLANTABLE_REFS.put(itemRo, ro);
         }
     }
 
@@ -91,6 +93,13 @@ public class HerbBlocks {
     public static Plantable findPlantable(ItemStack stack) {
         if (stack.isEmpty()) return null;
         RegistryObject<Block> ro = PLANTABLES.get(stack.getItem());
+        if (ro == null) {
+            // RegistryObject 只在注册完成后可用，首次查询时构建映射
+            for (var entry : PLANTABLE_REFS.entrySet()) {
+                PLANTABLES.put(entry.getKey().get(), entry.getValue());
+            }
+            ro = PLANTABLES.get(stack.getItem());
+        }
         return ro == null ? null : new Plantable(ro);
     }
 
