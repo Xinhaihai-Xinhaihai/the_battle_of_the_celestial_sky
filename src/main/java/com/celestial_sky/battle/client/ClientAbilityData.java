@@ -38,6 +38,8 @@ public class ClientAbilityData {
     public static int chargingTicks = 0;
     /** 蓄力已释放（等待松开） */
     public static boolean chargeReleased = false;
+    /** 蓄力开始的一圈围人剑是否已经放出来（客户端本地，避免重复） */
+    public static boolean chargeRingSent = false;
 
     /** 客户端包序号：每次发状态变更包自增，服务端丢弃过期包（2026-12-31） */
     private static int seq = 0;
@@ -50,6 +52,8 @@ public class ClientAbilityData {
 
     /** 收到服务端广播的斗技特效包 */
     public static void onVfx(com.celestial_sky.battle.network.Network.VfxPacket msg) {
-        ClientSkillVfx.spawn(msg.skillKey, msg.x, msg.y, msg.z, msg.charge, new Vec3(msg.lx, msg.ly, msg.lz));
+        Vec3 origin = new Vec3(msg.x, msg.y, msg.z);
+        Vec3 aim = new Vec3(msg.aimX, msg.aimY, msg.aimZ);
+        ClientSkillVfx.spawn(msg.skillKey, origin, aim, msg.charge, msg.ring);
     }
 }

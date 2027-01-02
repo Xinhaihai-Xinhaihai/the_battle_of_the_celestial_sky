@@ -133,10 +133,10 @@ public class Network {
                     // 广播特效给附近玩家（客户端生成模型）
                     if (channel != null) {
                         Vec3 pos = player.position();
-                        Vec3 look = player.getLookAngle();
+                        Vec3 aim = player.getEyePosition().add(player.getLookAngle().scale(8.0));
                         channel.send(PacketDistributor.NEAR.with(
                                                 () -> new PacketDistributor.TargetPoint(pos.x, pos.y, pos.z, 48.0, player.level().dimension())),
-                                new VfxPacket(s.key, pos.x, pos.y + 1.0, pos.z, msg.charge, look.x, look.y, look.z));
+                                new VfxPacket(s.key, pos.x, pos.y + 1.0, pos.z, msg.charge, aim.x, aim.y, aim.z, false));
                     }
                 }
                 syncTo(player);
@@ -443,27 +443,33 @@ public class Network {
         public final String skillKey;
         public final double x, y, z;
         public final float charge;
-        public final double lx, ly, lz;
+        /** 是否蓄力开始时要先放一圈围人剑 */
+        public final boolean ring;
+        /** 攻击瞄准点（准心） */
+        public final double aimX, aimY, aimZ;
 
         public VfxPacket(String skillKey, double x, double y, double z, float charge) {
-            this(skillKey, x, y, z, charge, 0, 0, -1);
+            this(skillKey, x, y, z, charge, 0, 0, -1, false);
         }
 
-        public VfxPacket(String skillKey, double x, double y, double z, float charge, double lookX, double lookY, double lookZ) {
+        public VfxPacket(String skillKey, double x, double y, double z, float charge, double aimX, double aimY, double aimZ, boolean ring) {
             this.skillKey = skillKey;
             this.x = x; this.y = y; this.z = z; this.charge = charge;
-            this.lx = lookX; this.ly = lookY; this.lz = lookZ;
+            this.aimX = aimX; this.aimY = aimY; this.aimZ = aimZ;
+            this.ring = ring;
         }
 
         public static void encode(VfxPacket msg, FriendlyByteBuf buf) {
             buf.writeUtf(msg.skillKey);
             buf.writeDouble(msg.x); buf.writeDouble(msg.y); buf.writeDouble(msg.z);
             buf.writeFloat(msg.charge);
-            buf.writeDouble(msg.lx); buf.writeDouble(msg.ly); buf.writeDouble(msg.lz);
+            buf.writeDouble(msg.aimX); buf.writeDouble(msg.aimY); buf.writeDouble(msg.aimZ);
+            buf.writeBoolean(msg.ring);
         }
 
         public static VfxPacket decode(FriendlyByteBuf buf) {
-            return new VfxPacket(buf.readUtf(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readFloat(), buf.readDouble(), buf.readDouble(), buf.readDouble());
+            return new VfxPacket(buf.readUtf(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readFloat(),
+                    buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readBoolean());
         }
 
         public static void handle(VfxPacket msg, Supplier<NetworkEvent.Context> ctx) {

@@ -14,7 +14,9 @@ import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.fml.common.Mod;
+import com.celestial_sky.battle.client.ClientSkillVfx;
 
 /** 客户端事件：按键注册、R/V/G 响应 */
 @Mod.EventBusSubscriber(modid = "the_battle_of_the_celestial_sky", value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
@@ -56,7 +58,21 @@ public class ClientEvents {
         var sel = ClientAbilityData.identityReady()
                 ? ClientAbilityData.CAP.equippedAt(ClientAbilityData.selectedSlot) : null;
         boolean chargeSkill = sel != null && sel.isCharging();
+        if (!chargeSkill) ClientAbilityData.chargeRingSent = false;
         if (chargeSkill && KeyMappings.CAST.isDown() && mc.screen == null) {
+            Vec3 origin = mc.player.position();
+            Vec3 aim = mc.player.getEyePosition().add(mc.player.getLookAngle().scale(8.0));
+            // 蓄力开始：先放一圈围人剑
+            if (!ClientAbilityData.chargeRingSent) {
+                ClientAbilityData.chargeRingSent = true;
+                ClientSkillVfx.spawnWanJian(origin, aim, 0f, true);
+            }
+            // 蓄力期间：每隔几秒补一拨朝准心飞去的剑，蓄力越久剑越多
+            if (ClientAbilityData.chargingTicks % 6 == 0) {
+                float p = sel.chargeSeconds > 0
+                        ? Math.min(1f, ClientAbilityData.chargingTicks / (float) (sel.chargeSeconds * 20)) : 1f;
+                ClientSkillVfx.spawnWanJian(origin, aim, p, false);
+            }
             if (ClientAbilityData.chargingTicks >= 0) ClientAbilityData.chargingTicks++;
             int need = (int) Math.round(sel.chargeSeconds * 20);
             if (ClientAbilityData.chargingTicks >= need && !ClientAbilityData.chargeReleased) {
@@ -72,6 +88,7 @@ public class ClientEvents {
             }
             ClientAbilityData.chargingTicks = 0;
             ClientAbilityData.chargeReleased = false;
+            ClientAbilityData.chargeRingSent = false;
             while (KeyMappings.CAST.consumeClick()) {
                 if (ClientAbilityData.identityReady()) {
                     Network.channel.sendToServer(new Network.CastSkillPacket(ClientAbilityData.selectedSlot, 1f));

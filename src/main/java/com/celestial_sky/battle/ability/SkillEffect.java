@@ -77,7 +77,11 @@ public class SkillEffect {
 
         // ===== 伤害判定（只有主动斗技且 power > 0 的才打伤害） =====
         if (!skill.isPassive() && skill.power > 0) {
-            dealDamage(player, skill, powerBoost);
+            if ("wan_jian_gui_zong".equals(skill.key)) {
+                dealSwordRain(player, skill, Math.max(0f, Math.min(1f, chargeRatio)));
+            } else {
+                dealDamage(player, skill, powerBoost);
+            }
         }
 
         TheBattleOfTheCelestialSky.LOGGER.debug("Cast skill {} by {}", skill.key, player.getName().getString());
@@ -150,6 +154,36 @@ public class SkillEffect {
         }
         if (hit > 0) {
             level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.PLAYERS, 0.8f, 1.0f);
+        }
+    }
+
+    /** 万剑归宗：朝准心方向一条长剑潮，蓄力越满范围越大、伤害越高 */
+    private static void dealSwordRain(ServerPlayer player, Skill skill, float charge) {
+        ServerLevel level = player.serverLevel();
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getLookAngle().normalize();
+        double range = 12.0 + charge * 6.0;
+        double halfWidth = 1.6 + charge * 1.4;
+        CelestialSkyAbilityCapability cap = ServerAbilityData.get(player);
+        double dmg = SkillDamageCalculator.baseDamage(skill, 1.0 + charge * 0.8) * SkillDamageCalculator.realmBonus(cap);
+
+        AABB box = new AABB(eye, eye.add(look.scale(range))).inflate(halfWidth + 3.0);
+        int hit = 0;
+        for (Entity e : level.getEntities(player, box)) {
+            if (!(e instanceof LivingEntity living)) continue;
+            if (living == player || living.isDeadOrDying()) continue;
+            if (living instanceof Player p && p.isCreative()) continue;
+            Vec3 rel = living.getBoundingBox().getCenter().subtract(eye);
+            double along = rel.dot(look);
+            if (along < 0 || along > range) continue;
+            double perp = rel.subtract(look.scale(along)).length();
+            if (perp > halfWidth + living.getBbWidth() * 0.5) continue;
+            living.hurt(level.damageSources().playerAttack(player), (float) dmg);
+            SkillDamageCalculator.onHit(living, player, skill.attr);
+            hit++;
+        }
+        if (hit > 0) {
+            level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.PLAYERS, 0.9f, 1.0f);
         }
     }
 }

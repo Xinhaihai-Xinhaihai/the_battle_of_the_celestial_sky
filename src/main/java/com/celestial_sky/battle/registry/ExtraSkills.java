@@ -107,7 +107,7 @@ public class ExtraSkills {
         ALL.add(new Skill("lie_shi_shou", Attr.EARTH, Rank.HUANG_HIGH, 4.0, 8, 1.0, "裂石手", "裂石手劲，碎地伤敌。", 0.0));
         ALL.add(new Skill("liu_guang_bu", Attr.WIND, Rank.HUANG_HIGH, 5.0, 8, 0.0, "流光步", "流光身法，短时加速。", 0.0));
         ALL.add(new Skill("shi_hun_zhang", Attr.NONE, Rank.XU_HIGH, 7.0, 15, 1.7, "噬魂掌", "噬魂掌力，重创目标。", 0.0));
-        ALL.add(new Skill("wan_jian_gui_zong", Attr.GOLD, Rank.TIAN_LOW, 14.0, 30, 2.8, "万剑归宗", "万剑归宗，蓄力越久剑潮越盛。", 2.0));
+        ALL.add(new Skill("wan_jian_gui_zong", Attr.GOLD, Rank.TIAN_LOW, 14.0, 30, 2.8, "万剑归宗", "万剑归宗，蓄力越久剑潮越盛。", 15.0));
     }
 
     public static void registerAll(List<Skill> target) { target.addAll(ALL); }
