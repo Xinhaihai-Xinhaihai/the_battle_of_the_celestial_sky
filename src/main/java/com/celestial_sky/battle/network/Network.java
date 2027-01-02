@@ -134,9 +134,14 @@ public class Network {
                     if (channel != null) {
                         Vec3 pos = player.position();
                         Vec3 aim = player.getEyePosition().add(player.getLookAngle().scale(8.0));
+                        float vcharge = msg.charge;
+                        if ("flame_lotus_fury".equals(s.key)) {
+                            // 佛怒火莲：按蓄力秒数给倍数（3s=100%，10s=300%），客户端按 charge/10 还原时长
+                            vcharge = Math.min(1f, Math.max(0f, msg.charge));
+                        }
                         channel.send(PacketDistributor.NEAR.with(
                                                 () -> new PacketDistributor.TargetPoint(pos.x, pos.y, pos.z, 48.0, player.level().dimension())),
-                                new VfxPacket(s.key, pos.x, pos.y + 1.0, pos.z, msg.charge, aim.x, aim.y, aim.z, false));
+                                new VfxPacket(s.key, pos.x, pos.y + 1.0, pos.z, vcharge, aim.x, aim.y, aim.z, false));
                     }
                 }
                 syncTo(player);

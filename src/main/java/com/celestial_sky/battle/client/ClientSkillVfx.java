@@ -10,6 +10,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -76,13 +77,38 @@ public class ClientSkillVfx {
         }
     }
 
+    /** 佛怒火莲蓄力：跟随玩家右手托莲（淡蓝莲花，随蓄力变大） */
+    public static class LotusCharge {
+        public Entity owner;
+        public float ratio;
+        public int age;
+        public LotusCharge(Entity owner, float ratio) { this.owner = owner; this.ratio = ratio; }
+    }
+
+    /** 佛怒火莲出手：<100% 推出去直线飞；>100% 双手举过头顶抛出去带弧线 */
+    public static class LotusThrow {
+        public final Vec3 start;
+        public final Vec3 dir;
+        public final float charge;
+        public final int duration;
+        public final boolean throwPose;
+        public final float seconds;
+        public int age = 0;
+        public LotusThrow(Vec3 start, Vec3 dir, float charge, int duration, boolean throwPose, float seconds) {
+            this.start = start; this.dir = dir; this.charge = charge;
+            this.duration = duration; this.throwPose = throwPose; this.seconds = seconds;
+        }
+    }
+
+    private static LotusCharge CHARGE = null;
+    private static final List<LotusThrow> THROWS = new ArrayList<>();
+
     private static final List<Effect> ACTIVE = new ArrayList<>();
     private static final List<SwordEffect> SWORDS = new ArrayList<>();
     private static final List<RingSword> RINGS = new ArrayList<>();
 
     /** 属性 → 默认特效贴图 */
     private static ResourceLocation attrTexture(Skill s) {
-        if ("flame_lotus_fury".equals(s.key)) return vfx("lotus_burst");
         if ("mystic_ice_dragon_soar".equals(s.key)) return vfx("ice_dragon_ai");
         return switch (s.attr) {
             case FIRE -> vfx("fire_explosion_burst");
@@ -136,18 +162,31 @@ public class ClientSkillVfx {
         }
     }
 
-    /** 佛怒火莲：蓄力期间掌心火旋涡 + 外环火莲；命中后由服务端 VfxPacket 再次触发 lotus_burst 爆炸图。 */
+    /** 佛怒火莲蓄力开始/持续：右手伸出掌心朝上，上方一朵淡蓝色莲花随蓄力变大；到 100% 左手也伸出双手托住 */
     public static void spawnFlameLotusCharge(Vec3 origin, Vec3 aim, float charge, boolean ring) {
-        if (ring) {
-            // 蓄力开始：掌心一圈火莲
-            ACTIVE.add(new Effect(vfx("lotus_burst"), origin.add(0, 1.0, 0), 1.1f + charge * 0.5f, 14, 0.05f));
-            return;
-        }
-        // 蓄力期间：周期性补粒子，越多越密
-        int count = 3 + Math.round(charge * 4f);
-        for (int i = 0; i < count; i++) {
-            ACTIVE.add(new Effect(vfx("fire_explosion_burst"), origin.add(0, 0.9 + i * 0.08, 0), 0.8f + charge * 0.5f, 10, 0.08f + charge * 0.05f));
-        }
+        // 兼容旧调用：只做提示，真正的跟随渲染由 setLotusCharge 驱动
+    }
+
+    /** 客户端每 tick 调用：更新蓄力莲花（owner=玩家） */
+    public static void setLotusCharge(Entity owner, float ratio) {
+        if (CHARGE == null || CHARGE.owner != owner) CHARGE = new LotusCharge(owner, ratio);
+        else CHARGE.ratio = ratio;
+    }
+
+    /** 停止蓄力莲花（松手/切技能/退出） */
+    public static void clearLotusCharge(Entity owner) {
+        if (CHARGE != null && (owner == null || CHARGE.owner == owner)) CHARGE = null;
+    }
+
+    /** 服务端广播：佛怒火莲出手。charge 为蓄力比例（1.0 = 10 秒）。 */
+    public static void spawnFlameLotusRelease(Vec3 origin, Vec3 aim, float charge) {
+        Vec3 dir = aim.subtract(origin);
+        if (dir.lengthSqr() < 1.0e-5) dir = new Vec3(0, 0, -1);
+        dir = dir.normalize();
+        float seconds = charge * 10f;
+        boolean throwPose = seconds >= 3f;
+        Vec3 start = origin.add(0, throwPose ? 2.05 : 1.35, 0).add(dir.scale(0.7));
+        THROWS.add(new LotusThrow(start, dir, charge, throwPose ? 16 : 10, throwPose, seconds));
     }
 
     /** 服务端广播后：客户端生成一条特效（旧签名兼容） */
@@ -163,6 +202,15 @@ public class ClientSkillVfx {
             spawnWanJian(origin, aim, charge, ring);
             return;
         }
+        if ("flame_lotus_fury".equals(skillKey)) {
+            spawnFlameLotusRelease(origin, aim, charge);
+            return;
+        }
+        if ("flame_lotus_detonate".equals(skillKey)) {
+            // 命中爆炸：小尺寸火莲闪光，不再用铺满视野的大公告板
+            ACTIVE.add(new Effect(vfx("lotus_burst"), origin, 0.9f + charge * 0.4f, 9, 0.15f));
+            return;
+        }
         ResourceLocation tex = attrTexture(s);
         float scale = 1.6f + charge * 1.4f;
         int duration = 14 + (int) (charge * 10);
@@ -171,7 +219,17 @@ public class ClientSkillVfx {
 
     /** 客户端 tick：推进动画、移除过期 */
     public static void tick() {
-        if (ACTIVE.isEmpty() && SWORDS.isEmpty() && RINGS.isEmpty()) return;
+        if (CHARGE != null) {
+            if (CHARGE.owner == null || !CHARGE.owner.isAlive()) CHARGE = null;
+            else CHARGE.age++;
+        }
+        Iterator<LotusThrow> li = THROWS.iterator();
+        while (li.hasNext()) {
+            LotusThrow e = li.next();
+            e.age++;
+            if (e.age >= e.duration) li.remove();
+        }
+        if (ACTIVE.isEmpty() && SWORDS.isEmpty() && RINGS.isEmpty() && CHARGE == null && THROWS.isEmpty()) return;
         Iterator<Effect> it = ACTIVE.iterator();
         while (it.hasNext()) {
             Effect e = it.next();
@@ -195,6 +253,8 @@ public class ClientSkillVfx {
 
     /** 清空（退出世界时） */
     public static void clear() {
+        CHARGE = null;
+        THROWS.clear();
         ACTIVE.clear();
         SWORDS.clear();
         RINGS.clear();
@@ -263,9 +323,11 @@ public class ClientSkillVfx {
 
     /** 在三维场景里渲染所有特效 */
     public static void render(PoseStack poseStack, Vec3 cameraPos, float partialTick) {
-        if (ACTIVE.isEmpty() && SWORDS.isEmpty() && RINGS.isEmpty()) return;
+        if (ACTIVE.isEmpty() && SWORDS.isEmpty() && RINGS.isEmpty() && CHARGE == null && THROWS.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         MultiBufferSource.BufferSource buffer = mc.renderBuffers().bufferSource();
+        if (CHARGE != null) renderLotusCharge(poseStack, buffer, cameraPos, partialTick, mc);
+        for (LotusThrow e : THROWS) renderLotusThrow(e, poseStack, buffer, cameraPos, partialTick, mc);
         for (RingSword r : RINGS) {
             renderRing(r, poseStack, cameraPos, partialTick, mc, buffer);
         }
@@ -297,5 +359,69 @@ public class ClientSkillVfx {
             poseStack.popPose();
         }
         buffer.endBatch();
+    }
+
+    /** 公告板绘制一张贴图（屏幕朝向相机） */
+    private static void drawBillboard(PoseStack poseStack, MultiBufferSource.BufferSource buffer, Vec3 pos, Vec3 cameraPos,
+                                      ResourceLocation tex, float size, float rot, int alpha, Minecraft mc) {
+        poseStack.pushPose();
+        poseStack.translate(pos.x - cameraPos.x, pos.y - cameraPos.y, pos.z - cameraPos.z);
+        poseStack.mulPose(mc.gameRenderer.getMainCamera().rotation());
+        poseStack.mulPose(Axis.ZP.rotation(rot));
+        VertexConsumer vc = buffer.getBuffer(RenderType.entityTranslucent(tex));
+        Matrix4f mat = poseStack.last().pose();
+        Matrix3f nrm = poseStack.last().normal();
+        float h = size / 2f;
+        vc.vertex(mat, -h, -h, 0).color(255, 255, 255, alpha).uv(0, 1).overlayCoords(0, 10).uv2(240).normal(nrm, 0, 0, 1).endVertex();
+        vc.vertex(mat, h, -h, 0).color(255, 255, 255, alpha).uv(1, 1).overlayCoords(0, 10).uv2(240).normal(nrm, 0, 0, 1).endVertex();
+        vc.vertex(mat, h, h, 0).color(255, 255, 255, alpha).uv(1, 0).overlayCoords(0, 10).uv2(240).normal(nrm, 0, 0, 1).endVertex();
+        vc.vertex(mat, -h, h, 0).color(255, 255, 255, alpha).uv(0, 0).overlayCoords(0, 10).uv2(240).normal(nrm, 0, 0, 1).endVertex();
+        poseStack.popPose();
+    }
+
+    /** 蓄力中的淡蓝莲花与双手 */
+    private static void renderLotusCharge(PoseStack poseStack, MultiBufferSource.BufferSource buffer, Vec3 cameraPos,
+                                          float partialTick, Minecraft mc) {
+        LotusCharge c = CHARGE;
+        if (c == null || c.owner == null) return;
+        float ratio = Math.max(0f, Math.min(1f, c.ratio));
+        Vec3 look = c.owner.getLookAngle();
+        Vec3 fwd = new Vec3(look.x, 0, look.z);
+        if (fwd.lengthSqr() < 1e-4) fwd = new Vec3(0, 0, -1);
+        fwd = fwd.normalize();
+        Vec3 right = new Vec3(-fwd.z, 0, fwd.x);
+        Vec3 base = c.owner.position();
+        float bob = (float) Math.sin(c.age * 0.25) * 0.04f;
+
+        boolean both = ratio >= 0.30f; // 3 秒 = 100% 伤害，此时左手伸出双手托莲
+        Vec3 rightHand = base.add(right.scale(0.36)).add(fwd.scale(0.36)).add(0, 1.05, 0);
+        Vec3 leftHand = base.add(right.scale(-0.36)).add(fwd.scale(0.36)).add(0, 1.05, 0);
+        Vec3 lotusPos = both
+                ? base.add(fwd.scale(0.36)).add(0, 1.22 + bob, 0)
+                : rightHand.add(0, 0.40 + ratio * 0.20 + bob, 0);
+        float lotusSize = 0.42f + ratio * 0.62f;
+
+        int handAlpha = 255;
+        drawBillboard(poseStack, buffer, rightHand, cameraPos, vfx("hand_palm"), 0.30f, 0f, handAlpha, mc);
+        if (both) drawBillboard(poseStack, buffer, leftHand, cameraPos, vfx("hand_palm"), 0.30f, 0f, handAlpha, mc);
+        drawBillboard(poseStack, buffer, lotusPos, cameraPos, vfx("lotus_blue"), lotusSize, c.age * 0.03f, 235, mc);
+    }
+
+    /** 出手飞行中的莲花：<100% 直线推出；>100% 举过头顶抛出走弧线 */
+    private static void renderLotusThrow(LotusThrow e, PoseStack poseStack, MultiBufferSource.BufferSource buffer,
+                                         Vec3 cameraPos, float partialTick, Minecraft mc) {
+        float t = (e.age + partialTick) / (float) e.duration;
+        if (t < 0f || t >= 1f) return;
+        float dist = 6.0f + e.charge * 6.0f;
+        Vec3 pos = e.start.add(e.dir.scale(dist * t));
+        if (e.throwPose) {
+            // 抛物线：先向上抬再落向准心
+            double arc = Math.sin(Math.PI * Math.min(1f, t)) * 1.1;
+            pos = pos.add(0, arc, 0);
+        }
+        float fade = t < 0.75f ? 1f : 1f - (t - 0.75f) / 0.25f;
+        int alpha = (int) (255 * Math.max(0f, fade));
+        float size = 0.55f + e.charge * 0.6f;
+        drawBillboard(poseStack, buffer, pos, cameraPos, vfx("lotus_blue"), size, (e.age + partialTick) * 0.25f, alpha, mc);
     }
 }

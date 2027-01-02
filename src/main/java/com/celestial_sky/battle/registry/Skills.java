@@ -49,7 +49,7 @@ public class Skills {
 
         // ===== 早期预留的高阶斗技 =====
         ALL.add(new Skill("flame_lotus_fury", Attr.FIRE, Rank.TIAN_HIGH, 4.0, 18, 7.5,
-                "佛怒火莲", "一朵被极度愤怒灼烧的莲花，造成火属性伤害。蓄力后沿准心抛射，命中生物/方块爆炸。", 1.25));
+                "佛怒火莲", "一朵被极度愤怒灼烧的淡蓝莲花。按住蓄力最长 10 秒：3 秒达到 100% 伤害，满蓄 300%。松手后沿准心推出/抛出，命中爆炸。", 10.0));
         ALL.add(new Skill("eight_extremes_crash", Attr.THUNDER, Rank.HUANG_HIGH, 9.0, 42, 3.2,
                 "八极崩", "雷霆向八个方向扩散冲击，强力震波。", 2.0));
         ALL.add(new Skill("mystic_ice_dragon_soar", Attr.ICE, Rank.XU_HIGH, 6.5, 30, 2.3,

@@ -47,7 +47,7 @@ public class FlameLotusProjectile extends Projectile {
         this(ModEntityTypes.FLAME_LOTUS.get(), level);
         this.setOwner(owner);
         this.charge = Math.max(0f, Math.min(1f, charge));
-        this.flightSpeed = 1.25 + this.charge * 0.75;
+        this.flightSpeed = 1.6 + this.charge * 1.2;
     }
 
     public float getCharge() { return charge; }
@@ -92,8 +92,8 @@ public class FlameLotusProjectile extends Projectile {
         if (level().isClientSide) return;
         Vec3 vel = getDeltaMovement();
         if (vel.lengthSqr() > 1e-5) {
-            particles(ParticleTypes.FLAME, getX(), getY(), getZ(), 6, 0.08, 0.08, 0.08, 0.03);
-            particles(ParticleTypes.SOUL_FIRE_FLAME, getX(), getY(), getZ(), 3, 0.05, 0.05, 0.05, 0.02);
+            particles(ParticleTypes.SOUL_FIRE_FLAME, getX(), getY(), getZ(), 5, 0.06, 0.06, 0.06, 0.02);
+            particles(ParticleTypes.GLOW, getX(), getY(), getZ(), 3, 0.05, 0.05, 0.05, 0.01);
             if (tickCount % 2 == 0) {
                 particles(ParticleTypes.END_ROD, getX(), getY(), getZ(), 2, 0.02, 0.02, 0.02, 0.01);
             }
@@ -117,7 +117,7 @@ public class FlameLotusProjectile extends Projectile {
         if (level().isClientSide) return;
         Vec3 pos = position();
         ServerLevel sl = (ServerLevel) level();
-        float radius = 2.6f + charge * 1.6f;
+        float radius = 2.6f + charge * 2.0f;
 
         // 伤害按 SkillDamageCalculator 公式计算（含 skill.power / realmBonus）
         Entity owner = getOwner();
@@ -127,11 +127,13 @@ public class FlameLotusProjectile extends Projectile {
         } else {
             src = level().damageSources().explosion(this, this);
         }
-        float dmg = 12.0f + charge * 12.0f; // 由 SkillEffect 决定，这里给基础值
+        // 伤害倍率：3 秒（蓄力 30%）= 100%，满蓄 10 秒 = 300%
+        float mult = Math.min(3.0f, Math.max(0.3f, charge) / 0.3f);
+        float dmg = 12.0f * mult;
         if (owner instanceof ServerPlayer sp && com.celestial_sky.battle.registry.Skills.get("flame_lotus_fury") != null) {
             var skill = com.celestial_sky.battle.registry.Skills.get("flame_lotus_fury");
             var cap = com.celestial_sky.battle.ability.ServerAbilityData.get(sp);
-            dmg = (float) (com.celestial_sky.battle.ability.SkillDamageCalculator.baseDamage(skill, 1.0 + charge * 0.8)
+            dmg = (float) (com.celestial_sky.battle.ability.SkillDamageCalculator.baseDamage(skill, mult)
                     * com.celestial_sky.battle.ability.SkillDamageCalculator.realmBonus(cap));
         }
 
@@ -149,7 +151,7 @@ public class FlameLotusProjectile extends Projectile {
         if (Network.channel != null) {
             Network.channel.send(PacketDistributor.NEAR.with(
                             () -> new PacketDistributor.TargetPoint(pos.x, pos.y, pos.z, 96.0, level().dimension())),
-                    new Network.VfxPacket("flame_lotus_fury", pos.x, pos.y, pos.z, charge,
+                    new Network.VfxPacket("flame_lotus_detonate", pos.x, pos.y, pos.z, charge,
                             pos.x, pos.y, pos.z, false));
         }
         discard();

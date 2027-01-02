@@ -65,15 +65,15 @@ public class ClientEvents {
             // 蓄力开始：按技能分发（万剑归宗围剑 / 佛怒火莲掌心火旋涡）
             if (!ClientAbilityData.chargeRingSent) {
                 ClientAbilityData.chargeRingSent = true;
-                if ("flame_lotus_fury".equals(sel.key)) ClientSkillVfx.spawnFlameLotusCharge(origin, aim, 0f, true);
-                else ClientSkillVfx.spawnWanJian(origin, aim, 0f, true);
+                if (!"flame_lotus_fury".equals(sel.key)) ClientSkillVfx.spawnWanJian(origin, aim, 0f, true);
             }
-            // 蓄力期间：每隔几秒补一拨技能专属粒子/剑，蓄力越久越强
-            if (ClientAbilityData.chargingTicks % 6 == 0) {
-                float p = sel.chargeSeconds > 0
-                        ? Math.min(1f, ClientAbilityData.chargingTicks / (float) (sel.chargeSeconds * 20)) : 1f;
-                if ("flame_lotus_fury".equals(sel.key)) ClientSkillVfx.spawnFlameLotusCharge(origin, aim, p, false);
-                else ClientSkillVfx.spawnWanJian(origin, aim, p, false);
+            // 佛怒火莲：右手托莲、随蓄力变大；3 秒后左手也伸出双手托莲
+            float lotusRatio = sel.chargeSeconds > 0
+                    ? Math.min(1f, ClientAbilityData.chargingTicks / (float) (sel.chargeSeconds * 20)) : 1f;
+            if ("flame_lotus_fury".equals(sel.key)) {
+                ClientSkillVfx.setLotusCharge(mc.player, lotusRatio);
+            } else if (ClientAbilityData.chargingTicks % 6 == 0) {
+                ClientSkillVfx.spawnWanJian(origin, aim, lotusRatio, false);
             }
             if (ClientAbilityData.chargingTicks >= 0) ClientAbilityData.chargingTicks++;
             int need = (int) Math.round(sel.chargeSeconds * 20);
@@ -88,6 +88,7 @@ public class ClientEvents {
                         ? Math.min(1f, ClientAbilityData.chargingTicks / (float) (sel.chargeSeconds * 20)) : 1f;
                 if (ratio > 0.05f) Network.channel.sendToServer(new Network.CastSkillPacket(ClientAbilityData.selectedSlot, ratio));
             }
+            ClientSkillVfx.clearLotusCharge(mc.player);
             ClientAbilityData.chargingTicks = 0;
             ClientAbilityData.chargeReleased = false;
             ClientAbilityData.chargeRingSent = false;
