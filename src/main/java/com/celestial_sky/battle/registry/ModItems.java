@@ -100,6 +100,11 @@ public class ModItems {
     public static final RegistryObject<Item> NING_QI_DAN = ITEMS.register("ning_qi_dan",
             () -> new PillItem(Attr.FIRE));
 
+    /** 灵田（可放置方块物品，2027-01-02 新增） */
+    public static final RegistryObject<Item> LING_TIAN = ITEMS.register("lingtian",
+            () -> new net.minecraft.world.item.BlockItem(com.celestial_sky.battle.registry.ModBlocks.LING_TIAN.get(),
+                    new Item.Properties()));
+
     /** 药鼎（可放置方块物品，2027-01-02 新增） */
     public static final RegistryObject<Item> MEDICINE_DING = ITEMS.register("medicine_ding",
             () -> new net.minecraft.world.item.BlockItem(com.celestial_sky.battle.registry.ModBlocks.MEDICINE_DING.get(),
@@ -112,6 +117,9 @@ public class ModItems {
             HERBS.put(mat.id(), ITEMS.register(mat.id(), () -> new com.celestial_sky.battle.items.HerbItem(mat.cn(), mat.tip())));
         }
     }
+
+    // ===== 2027-01-02：药草丛方块物品（HerbBlocks 循环注册，用于收获掉落与创造标签）=====
+    public static final java.util.Map<String, RegistryObject<Item>> HERB_BLOCK_ITEMS = new java.util.LinkedHashMap<>();
 
     // ===== 2027-01-02：原著丹药全部注册（CraftedPillItem 循环注册，id/中文名来自 PillDefs）=====
     public static final java.util.Map<String, RegistryObject<Item>> DAN_YAOS = new java.util.LinkedHashMap<>();

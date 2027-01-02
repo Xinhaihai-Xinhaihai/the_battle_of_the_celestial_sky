@@ -21,6 +21,7 @@ public class TheBattleOfTheCelestialSky {
         ModItems.ITEMS.register(bus);
         ModItems.TABS.register(bus);
         com.celestial_sky.battle.registry.ModBlocks.BLOCKS.register(bus);
+        com.celestial_sky.battle.registry.HerbBlocks.BLOCKS.register(bus);
         com.celestial_sky.battle.entity.ModEntityTypes.ENTITIES.register(bus);
     }
 

@@ -21,6 +21,11 @@ public class ModBlocks {
                     BlockBehaviour.Properties.copy(net.minecraft.world.level.block.Blocks.STONE)
                             .strength(3.0f).sound(net.minecraft.world.level.block.SoundType.METAL)));
 
+    /** 灵田（2027-01-02 新增）：可种植药草的方块，无视环境条件 */
+    public static final RegistryObject<Block> LING_TIAN = BLOCKS.register("lingtian", () ->
+            new com.celestial_sky.battle.blocks.LingTianBlock(BlockBehaviour.Properties.copy(
+                    net.minecraft.world.level.block.Blocks.FARMLAND)));
+
     public static final RegistryObject<Block> CUSHION = BLOCKS.register("cushion", () ->
             new CushionBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.WOOL)

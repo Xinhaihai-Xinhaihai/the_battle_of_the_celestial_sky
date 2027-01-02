@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "pattern": ["DDD", "DRD", "DDD"], "key": {"D": {"item": "minecraft:dirt"}, "R": {"tag": "the_battle_of_the_celestial_sky:herbs"}}, "result": {"item": "the_battle_of_the_celestial_sky:lingtian"}}
